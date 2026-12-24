@@ -4,9 +4,10 @@ const WORDS = {
   graphite: '#4b5160', gold: '#c9a24b', green: '#1f9d63', blue: '#2563c9', navy: '#1c2f5f',
   red: '#d02f35', wine: '#7a2038', crimson: '#a81e33', pink: '#ee7fa8', salmon: '#f29483',
   purple: '#6b3fa8', violet: '#7a4bc2', yellow: '#f3c51f', orange: '#ef7b23', olive: '#5d6636',
-  lime: '#a4d62c', mint: '#8fd9bd', turquoise: '#22b5b0', teal: '#127a80', beige: '#d9cbb3',
+  lime: '#a4d62c', turquoise: '#22b5b0', teal: '#127a80', beige: '#d9cbb3',
   pearl: '#dcdde3', kurenai: '#c4202e', sax: '#7fb4dc', sunburst: '#e0483e', tiger: '#e7e3da',
   copper: '#b56a3f', brown: '#7b543a', cream: '#f0e6cf', coral: '#f0705c', sky: '#79bfea',
+  mint: '#8fd9bd', wake: '#1c2f5f',
   sapphire: '#2353b8', lava: '#c8381f', jade: '#2aa27c', indigo: '#3a3f9c', emerald: '#12996b',
 }
 const PHRASES = {
@@ -14,7 +15,8 @@ const PHRASES = {
   'dark gray': '#4d5462', 'ash gray': '#a9aeb6', 'dark green': '#14573d', 'deep green': '#0f5a43',
   'dark red': '#8e1c28', 'bright red': '#e5252a', 'midnight purple': '#35245c',
   'mist purple': '#a99bc8', 'lightning yellow': '#ffd91a', 'gray yellow': '#a99f55',
-  'grayish beige': '#c7bba6', 'light beige': '#e2d7c3', 'grayish pearl': '#c4c6ce',
+  'midnight blue': '#1a2550', 'pale blue': '#a9cbe6', 'pale green': '#b5d9bf',
+  'silver navy': '#8c98b3', 'grayish beige': '#c7bba6', 'light beige': '#e2d7c3', 'grayish pearl': '#c4c6ce',
 }
 const FALLBACK = ['#94a3b8', '#e2e8f0']
 

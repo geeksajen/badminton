@@ -165,7 +165,7 @@ function Editor({ kind, entry, item, isMain, onChange, onMain, onRemove, onClose
           <h2 className="text-lg font-bold text-slate-800">{item?.name || '已下架的裝備'}</h2>
           {item && (
             <p className="text-sm text-slate-600">
-              {[BRANDS[item.brand], specLine(item, kind), tensionLabel(item.tension)]
+              {[BRANDS[item.brand], specLine(item, kind), tensionLabel(item)]
                 .filter(Boolean)
                 .join(' · ')}
             </p>
@@ -260,7 +260,12 @@ function Select({ label, value, options, onChange }) {
 }
 
 // '20–28' 是建議範圍，'≤32' 是品牌標示的上限。
-const tensionLabel = (t) => t && (t.startsWith('≤') ? `最高 ${t.slice(1)} 磅` : `建議 ${t} 磅`)
+// 有多種重量時，資料庫記的是最重那款；較輕的通常要拉低一點。
+function tensionLabel({ tension, weights }) {
+  if (!tension) return ''
+  const label = tension.startsWith('≤') ? `最高 ${tension.slice(1)} 磅` : `建議 ${tension} 磅`
+  return weights?.length > 1 ? `${label}（以最重款為準，較輕的請看規格來源）` : label
+}
 
 const titleCase = (s) => s.toLowerCase().replace(/(^|[\s/])\S/g, (c) => c.toUpperCase())
 

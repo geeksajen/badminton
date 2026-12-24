@@ -68,7 +68,7 @@
 - 裝備庫是靜態檔 `public/gear.json`，每支球拍、每雙球鞋一行，使用者只能從裡面挑，不能自己輸入型號。
 - `id` 會存進使用者帳號，上線後不可更改；停產的型號也保留。
 - 規格以品牌官網為主，`source` 是查證來源；`dealer: true` 代表來源是經銷商。查不到的欄位不寫，不要猜。
-- 球拍欄位：`weights` 重量、`grips` 握把、`tension` 建議磅數（`≤32` 代表品牌只標上限）、`balance` 平衡（heavy / even / light）、`flex` 中桿硬度（xs 特硬 → f 軟）。
+- 球拍欄位：`weights` 重量、`grips` 握把、`tension` 建議磅數（`≤32` 代表品牌只標上限；有多種重量時記最重那款）、`balance` 平衡（heavy / even / light）、`flex` 中桿硬度（xs 特硬 → f 軟）。
 - 球鞋欄位：`code` 官方型號、`fits` 楦型（standard / wide / slim）。
 - 插圖是自己畫的（`src/components/GearArt.jsx`），依 `colors` 上色，不使用品牌照片。
 - 使用者的清單存在 `users/{uid}.gear`，格式限制見 `firestore.rules` 的 `validGear()`。
