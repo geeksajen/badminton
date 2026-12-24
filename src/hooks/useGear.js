@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { doc, updateDoc } from 'firebase/firestore'
 import { useAuth } from '../contexts/AuthContext'
-import { db } from '../firebase/config'
 import { fetchCatalog, fetchPhotos, normalizeGear } from '../utils/gear'
 import { loadGearPhotosHidden, onGearPhotosHiddenChange } from '../utils/gearPhotoSwitch'
+import { saveGear } from '../utils/publicArsenal'
 
 export function useCatalog() {
   const [catalog, setCatalog] = useState(null)
@@ -87,7 +86,7 @@ export function useGear() {
       patchProfile(uid, { gear: next })
       setStatus('saving')
       try {
-        await updateDoc(doc(db, 'users', uid), { gear: next })
+        await saveGear(uid, next)
         if (turn === latest.current) setStatus('saved')
       } catch (err) {
         console.error('軍火庫儲存失敗（請確認 firestore.rules 已發佈）', err)

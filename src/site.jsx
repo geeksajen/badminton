@@ -75,7 +75,7 @@ export function setPageTitle(name) {
   document.title = name ? `${name}｜${SITE_NAME}` : `${SITE_NAME}｜${SITE_TAGLINE}`
 }
 
-// 分頁標題。單一球星頁（/stars/:id）由該頁填入教練名字。
+// 分頁標題。單一球星頁、單品介紹頁和公開軍火庫由該頁自己填。
 export function titleOf(pathname) {
   if (pathname === '/login') return '登入'
   return [...NAV_ITEMS, DASHBOARD, ADMIN].find((x) => x.to === pathname)?.label

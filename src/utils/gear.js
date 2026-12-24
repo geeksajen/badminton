@@ -107,9 +107,9 @@ export function normalizeGear(data) {
 }
 
 // kind 是 'rackets' 或 'shoes'。只有一種重量時直接帶入。
-export function addGear(gear, kind, item) {
+export function addGear(gear, kind, item, color = item.colors?.[0]) {
   if (gear[kind].length >= LIMITS[kind]) return gear
-  const entry = { id: item.id, color: item.colors?.[0] || '' }
+  const entry = { id: item.id, color: color || '' }
   if (kind === 'rackets') entry.weight = item.weights?.length === 1 ? item.weights[0] : ''
   return normalizeGear({ ...gear, [kind]: [...gear[kind], entry] })
 }
@@ -156,4 +156,39 @@ export function specLine(item, kind) {
         ]
       : [item.fits?.map((f) => SHOE_FITS[f]).join('、'), item.type]
   return parts.filter(Boolean).join(' · ')
+}
+
+// '20–28' 是建議範圍，'≤32' 是品牌標示的上限。
+export function tensionText({ tension }) {
+  if (!tension) return ''
+  return tension.startsWith('≤') ? `最高 ${tension.slice(1)} 磅` : `建議 ${tension} 磅`
+}
+
+// 'DARK NAVY/GOLD' → 'Dark Navy/Gold'
+export const titleCase = (s) =>
+  s.toLowerCase().replace(/(^|[\s/])\S/g, (c) => c.toUpperCase())
+
+const FLEX_ORDER = Object.keys(FLEXES)
+
+// 規格接近的球拍：平衡相同、中桿硬度差一級以內，兩項都要有資料才比。
+// 同品牌最多兩支，才看得到其他品牌的選擇。資料不夠時改列同品牌的其他型號。
+export function similarGear(items, item, count = 4) {
+  const others = items.filter((x) => x.id !== item.id)
+  if (item.balance && item.flex) {
+    const gap = (x) => Math.abs(FLEX_ORDER.indexOf(x.flex) - FLEX_ORDER.indexOf(item.flex))
+    const sameWeight = (x) => (x.weights || []).some((w) => item.weights?.includes(w))
+    const perBrand = {}
+    const close = others
+      .filter((x) => x.balance === item.balance && x.flex && gap(x) <= 1)
+      .sort((a, b) => gap(a) - gap(b) || sameWeight(b) - sameWeight(a))
+      .filter((x) => (perBrand[x.brand] = (perBrand[x.brand] || 0) + 1) <= 2)
+      .slice(0, count)
+    if (close.length >= 2) return { reason: 'spec', items: close }
+  }
+  const series = item.name.split(' ')[0]
+  const sameBrand = others
+    .filter((x) => x.brand === item.brand)
+    .sort((a, b) => b.name.startsWith(series) - a.name.startsWith(series))
+    .slice(0, count)
+  return { reason: 'brand', items: sameBrand }
 }

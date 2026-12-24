@@ -75,6 +75,16 @@ service cloud.firestore {
         == get(coursePath(reg.course_id)).data.get('owner_uid', '');
     }
 
+    // 軍火庫只放固定欄位並限制件數（和 src/utils/gear.js 一致）。
+    function validGear(gear) {
+      return gear is map
+        && gear.keys().hasOnly(['rackets', 'shoes', 'main'])
+        && gear.keys().hasAll(['rackets', 'shoes', 'main'])
+        && gear.rackets is list && gear.rackets.size() <= 12
+        && gear.shoes is list && gear.shoes.size() <= 8
+        && gear.main is string && gear.main.size() <= 64;
+    }
+
     // ── 使用者 / 角色表 ─────────────────────────────────────────
     // 每位登入者一份 users/{uid}，存放角色與教練申請狀態。
     match /users/{userId} {
@@ -139,16 +149,6 @@ service cloud.firestore {
           && card.venueId is string && card.venueId.size() <= 64;
       }
 
-      // 軍火庫只放固定欄位並限制件數（和 src/utils/gear.js 一致）。
-      function validGear(gear) {
-        return gear is map
-          && gear.keys().hasOnly(['rackets', 'shoes', 'main'])
-          && gear.keys().hasAll(['rackets', 'shoes', 'main'])
-          && gear.rackets is list && gear.rackets.size() <= 12
-          && gear.shoes is list && gear.shoes.size() <= 8
-          && gear.main is string && gear.main.size() <= 64;
-      }
-
       allow delete: if false;
     }
 
@@ -194,6 +194,23 @@ service cloud.firestore {
       function shortText(items, i, max) {
         return items.size() <= i || (items[i] is string && items[i].size() <= max);
       }
+    }
+
+    // ── 公開的軍火庫 ────────────────────────────────────────────
+    // 會員自己決定要不要公開，文件編號就是本人的 uid；關閉公開就是刪除。
+    // 有連結的人都看得到，但不能列出全部。電話與 Email 放不進來。
+    match /arsenals/{userId} {
+      allow get: if true;
+      allow create, update: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['name', 'gear', 'updated_at'])
+        && request.resource.data.keys().hasAll(['name', 'gear', 'updated_at'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 12
+        && validGear(request.resource.data.gear)
+        && request.resource.data.updated_at == request.time;
+      allow delete: if isSystemAdmin()
+        || (request.auth != null && request.auth.uid == userId);
     }
 
     // ── 整理自公開網頁的教練（public/coaches.json）──────────────

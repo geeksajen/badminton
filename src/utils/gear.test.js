@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import {
   BALANCES, BRANDS, EMPTY_GEAR, FLEXES, MAX_RACKETS, SHOE_FITS,
-  addGear, filterCatalog, normalizeGear, removeGear, updateGear,
+  addGear, filterCatalog, normalizeGear, removeGear, similarGear, updateGear,
 } from './gear.js'
 
 const catalog = JSON.parse(readFileSync(new URL('../../public/gear.json', import.meta.url)))
@@ -70,4 +70,27 @@ test('只接受選單裡的值，數量不超過上限', () => {
   const many = Array.from({ length: 30 }, (_, i) => ({ id: `r${i}` }))
   assert.equal(normalizeGear({ rackets: many }).rackets.length, MAX_RACKETS)
   assert.deepEqual(normalizeGear(null), EMPTY_GEAR)
+})
+
+test('加入時可以指定配色', () => {
+  const item = catalog.rackets.find((r) => r.colors?.length > 1)
+  assert.equal(addGear(EMPTY_GEAR, 'rackets', item, item.colors[1]).rackets[0].color, item.colors[1])
+})
+
+test('每件裝備都找得到類似的，不含自己，規格相近時平衡必須相同', () => {
+  for (const kind of ['rackets', 'shoes']) {
+    for (const item of catalog[kind]) {
+      const { reason, items } = similarGear(catalog[kind], item)
+      assert.ok(items.length >= 2 && items.length <= 4, item.id)
+      assert.ok(!items.includes(item), item.id)
+      if (reason === 'spec') for (const x of items) assert.equal(x.balance, item.balance, item.id)
+    }
+  }
+})
+
+test('公開軍火庫的名字上限和 firestore.rules 一致', () => {
+  const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
+  const max = read('./publicArsenal.js').match(/NAME_MAX = (\d+)/)[1]
+  assert.ok(read('../../firestore.rules').includes(`data.name.size() <= ${max};`) ||
+    read('../../firestore.rules').includes(`request.resource.data.name.size() <= ${max}\n`))
 })

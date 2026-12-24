@@ -14,13 +14,15 @@ const VenueMap = lazy(() => import('./pages/VenueMap'))
 const Quiz = lazy(() => import('./pages/Quiz'))
 const Stars = lazy(() => import('./pages/Stars'))
 const Arsenal = lazy(() => import('./pages/Arsenal'))
+const GearItem = lazy(() => import('./pages/GearItem'))
+const PublicArsenal = lazy(() => import('./pages/PublicArsenal'))
 
 export default function App() {
   const { pathname } = useLocation()
   const navType = useNavigationType()
 
   useEffect(() => {
-    if (!pathname.startsWith('/stars/')) setPageTitle(titleOf(pathname))
+    if (!/^\/(stars|arsenal)\/./.test(pathname)) setPageTitle(titleOf(pathname))
     // 從頁尾點連結時要回到頁面最上方；按返回鍵則留在原本的位置。
     if (navType !== 'POP') window.scrollTo(0, 0)
   }, [pathname, navType])
@@ -80,16 +82,23 @@ export default function App() {
               </ProtectedRoute>
             }
           />
-          <Route
-            path="/arsenal"
-            element={
-              <Suspense
-                fallback={<div className="py-20 text-center text-slate-400">載入軍火庫中…</div>}
-              >
-                <Arsenal />
-              </Suspense>
-            }
-          />
+          {[
+            ['/arsenal', Arsenal],
+            ['/arsenal/gear/:id', GearItem],
+            ['/arsenal/u/:uid', PublicArsenal],
+          ].map(([path, Page]) => (
+            <Route
+              key={path}
+              path={path}
+              element={
+                <Suspense
+                  fallback={<div className="py-20 text-center text-slate-400">載入軍火庫中…</div>}
+                >
+                  <Page />
+                </Suspense>
+              }
+            />
+          ))}
           <Route
             path="/admin"
             element={

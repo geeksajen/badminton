@@ -89,7 +89,7 @@ export default function Login() {
           {isRegister ? `加入${SITE_NAME}` : `登入${SITE_NAME}`}
         </h1>
         <p className="mt-1 text-balance text-center text-sm text-slate-500">
-          {REASONS[from?.pathname] || '報名課程，保存你的球友卡和軍火庫。'}
+          {REASONS[from?.pathname?.replace(/^\/arsenal\/.*/, '/arsenal')] || '報名課程，保存你的球友卡和軍火庫。'}
         </p>
 
         {error && (

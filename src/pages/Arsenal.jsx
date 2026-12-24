@@ -1,6 +1,8 @@
-import { useMemo, useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { useLayoutEffect, useMemo, useState } from 'react'
+import { Link, useLocation, useNavigationType } from 'react-router-dom'
+import ArsenalShare from '../components/ArsenalShare'
 import GearArt from '../components/GearArt'
+import GearWall from '../components/GearWall'
 import { useAuth } from '../contexts/AuthContext'
 import { useCatalog, useGear } from '../hooks/useGear'
 import {
@@ -17,6 +19,8 @@ import {
   isFull,
   removeGear,
   specLine,
+  tensionText,
+  titleCase,
   updateGear,
 } from '../utils/gear'
 
@@ -90,7 +94,7 @@ export default function Arsenal() {
         </div>
       )}
 
-      <Wall gear={gear} byId={byId} selected={selected} onSelect={setSelected} />
+      <GearWall gear={gear} byId={byId} selected={selected} onSelect={setSelected} />
       {!entry && gear.rackets.length > 0 && (
         <p className="mt-2 text-sm text-slate-600">點牆上的裝備，可以設定磅數、配色和主武器。</p>
       )}
@@ -111,6 +115,8 @@ export default function Arsenal() {
         />
       )}
 
+      {gear.rackets.length + gear.shoes.length > 0 && <ArsenalShare gear={gear} byId={byId} />}
+
       <Catalog
         catalog={catalog}
         gear={gear}
@@ -118,65 +124,6 @@ export default function Arsenal() {
         onRemove={(kind, id) => save(removeGear(gear, kind, id))}
       />
     </div>
-  )
-}
-
-function Wall({ gear, byId, selected, onSelect }) {
-  const rackets = [...gear.rackets].sort((a, b) => (b.id === gear.main) - (a.id === gear.main))
-  const empty = rackets.length === 0 && gear.shoes.length === 0
-
-  const slot = (kind, x) => {
-    const isMain = kind === 'rackets' && x.id === gear.main
-    const active = selected?.kind === kind && selected.id === x.id
-    const note = [isMain && '主武器', x.lbs > 0 && `${x.lbs} 磅`, x.role].filter(Boolean)
-    return (
-      <li key={x.id} className={kind === 'rackets' ? 'w-1/3 sm:w-36' : 'w-1/2 sm:w-48'}>
-        <button
-          onClick={() => onSelect(active ? null : { kind, id: x.id })}
-          aria-pressed={active}
-          className={
-            'flex h-full w-full flex-col items-center rounded-xl px-1.5 pb-3 pt-3 text-center text-slate-800 ' +
-            (active ? 'ring-2 ring-brand-600' : 'hover:ring-2 hover:ring-slate-300')
-          }
-        >
-          <GearArt
-            kind={kind}
-            id={x.id}
-            color={x.color}
-            className={kind === 'rackets' ? 'h-48 w-full sm:h-60' : 'w-full max-w-36'}
-          />
-          <span className="mt-3 break-words text-sm font-bold leading-tight">
-            {byId.get(x.id)?.name || '已下架的裝備'}
-          </span>
-          {note.length > 0 && (
-            <span className={'mt-1 text-xs ' + (isMain ? 'font-semibold text-brand-700' : 'text-slate-600')}>
-              {note.join(' · ')}
-            </span>
-          )}
-        </button>
-      </li>
-    )
-  }
-
-  return (
-    <section aria-label="武器牆" className="arsenal-wall mt-4 rounded-2xl p-3 sm:p-5">
-      {empty ? (
-        <p className="py-14 text-center text-sm text-slate-600">
-          牆上還是空的，從下面的裝備庫挑第一支球拍吧。
-        </p>
-      ) : (
-        <>
-          <ul className="flex flex-wrap justify-center gap-y-2">
-            {rackets.map((x) => slot('rackets', x))}
-          </ul>
-          {gear.shoes.length > 0 && (
-            <ul className="mt-3 flex flex-wrap justify-center gap-y-2 border-t border-slate-300 pt-3">
-              {gear.shoes.map((x) => slot('shoes', x))}
-            </ul>
-          )}
-        </>
-      )}
-    </section>
   )
 }
 
@@ -253,6 +200,14 @@ function Editor({ kind, entry, item, isMain, onChange, onMain, onRemove, onClose
         >
           從軍火庫移除
         </button>
+        {item && (
+          <Link
+            to={`/arsenal/gear/${item.id}`}
+            className="px-2 py-2 text-sm font-semibold text-brand-700 underline underline-offset-4"
+          >
+            看介紹
+          </Link>
+        )}
         {item?.source && (
           <a
             href={item.source}
@@ -283,24 +238,30 @@ function Select({ label, value, options, onChange }) {
   )
 }
 
-// '20–28' 是建議範圍，'≤32' 是品牌標示的上限。
 // 有多種重量時，資料庫記的是最重那款；較輕的通常要拉低一點。
-function tensionLabel({ tension, weights }) {
-  if (!tension) return ''
-  const label = tension.startsWith('≤') ? `最高 ${tension.slice(1)} 磅` : `建議 ${tension} 磅`
-  return weights?.length > 1 ? `${label}（以最重款為準，較輕的請看規格來源）` : label
+function tensionLabel(item) {
+  const label = tensionText(item)
+  return label && item.weights?.length > 1
+    ? `${label}（以最重款為準，較輕的請看規格來源）`
+    : label
 }
 
-const titleCase = (s) => s.toLowerCase().replace(/(^|[\s/])\S/g, (c) => c.toUpperCase())
+// 從單品介紹頁按返回時，要回到剛才的篩選結果和捲動位置。只記在這次瀏覽。
+const START = { kind: 'rackets', query: '', brand: '', balance: '', flex: '', limit: PAGE }
+let lastView = { ...START, scroll: 0 }
 
 // 沒登入時不傳 onAdd，只能瀏覽，不顯示加入按鈕。
 function Catalog({ title = '從裝備庫挑選', catalog, gear, onAdd, onRemove }) {
-  const [kind, setKind] = useState('rackets')
-  const [query, setQuery] = useState('')
-  const [brand, setBrand] = useState('')
-  const [balance, setBalance] = useState('')
-  const [flex, setFlex] = useState('')
-  const [limit, setLimit] = useState(PAGE)
+  const returning = useNavigationType() === 'POP'
+  const [view, setView] = useState(returning ? lastView : START)
+  const { kind, query, brand, balance, flex, limit } = view
+
+  useLayoutEffect(() => {
+    if (returning && lastView.scroll) window.scrollTo(0, lastView.scroll)
+    lastView = { ...START, scroll: 0 }
+    // 只在進到頁面時還原一次
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const all = catalog[kind]
   const brands = useMemo(
@@ -316,9 +277,9 @@ function Catalog({ title = '從裝備庫挑選', catalog, gear, onAdd, onRemove 
   const full = isFull(gear, kind)
 
   // 條件一改就從第一頁重新看起。
-  const change = (setter) => (value) => {
-    setter(value)
-    setLimit(PAGE)
+  const change = (key) => (value) => setView((v) => ({ ...v, [key]: value, limit: PAGE }))
+  const remember = () => {
+    lastView = { ...view, scroll: window.scrollY }
   }
 
   return (
@@ -329,11 +290,7 @@ function Catalog({ title = '從裝備庫挑選', catalog, gear, onAdd, onRemove 
           <Chip
             key={k}
             active={kind === k}
-            onClick={() => {
-              setKind(k)
-              setBrand('')
-              setLimit(PAGE)
-            }}
+            onClick={() => setView((v) => ({ ...v, kind: k, brand: '', limit: PAGE }))}
           >
             {label} {catalog[k].length}
           </Chip>
@@ -342,17 +299,17 @@ function Catalog({ title = '從裝備庫挑選', catalog, gear, onAdd, onRemove 
       <input
         type="search"
         value={query}
-        onChange={(e) => change(setQuery)(e.target.value)}
+        onChange={(e) => change('query')(e.target.value)}
         aria-label={`搜尋${KINDS[kind]}型號`}
         placeholder={isRacket ? '搜尋型號，例如 100zz' : '搜尋型號，例如 65z'}
         className="mt-3 block w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
       />
       <div className="mt-3 flex flex-wrap gap-2">
-        <Chip active={!brand} onClick={() => change(setBrand)('')}>
+        <Chip active={!brand} onClick={() => change('brand')('')}>
           全部品牌
         </Chip>
         {brands.map((b) => (
-          <Chip key={b} active={brand === b} onClick={() => change(setBrand)(b)}>
+          <Chip key={b} active={brand === b} onClick={() => change('brand')(b)}>
             {BRANDS[b]}
           </Chip>
         ))}
@@ -363,7 +320,7 @@ function Catalog({ title = '從裝備庫挑選', catalog, gear, onAdd, onRemove 
             label="平衡"
             value={balance}
             options={[['', '不限'], ...Object.entries(BALANCES)]}
-            onChange={change(setBalance)}
+            onChange={change('balance')}
           />
           <Select
             label="中桿硬度"
@@ -372,7 +329,7 @@ function Catalog({ title = '從裝備庫挑選', catalog, gear, onAdd, onRemove 
               ['', '不限'],
               ...Object.entries(FLEXES).filter(([f]) => all.some((x) => x.flex === f)),
             ]}
-            onChange={change(setFlex)}
+            onChange={change('flex')}
           />
         </div>
       )}
@@ -398,30 +355,37 @@ function Catalog({ title = '從裝備庫挑選', catalog, gear, onAdd, onRemove 
                 key={item.id}
                 className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white"
               >
-                <div
-                  className={
-                    'flex items-center justify-center overflow-hidden bg-[#f1f3f5] ' +
-                    (isRacket ? 'aspect-[4/5]' : 'aspect-[4/3] px-4')
-                  }
+                <Link
+                  to={`/arsenal/gear/${item.id}`}
+                  onClick={remember}
+                  className="group flex-1 rounded-t-2xl outline-offset-[-2px]"
                 >
-                  <GearArt
-                    kind={kind}
-                    id={item.id}
-                    color={item.colors?.[0]}
-                    tilt={isRacket}
-                    className={isRacket ? 'h-[90%]' : 'w-full'}
-                  />
-                </div>
-                <div className="flex flex-1 flex-col p-3">
-                  <p className="text-xs font-semibold text-slate-500">{BRANDS[item.brand]}</p>
-                  <p className="mt-0.5 break-words font-bold leading-snug text-slate-800">
-                    {item.name}
-                  </p>
-                  <p className="mt-1 text-sm leading-snug text-slate-600">
-                    {specLine(item, kind)}
-                  </p>
+                  <div
+                    className={
+                      'flex items-center justify-center overflow-hidden bg-[#f1f3f5] transition-colors group-hover:bg-[#e6eaee] ' +
+                      (isRacket ? 'aspect-[4/5]' : 'aspect-[4/3] px-4')
+                    }
+                  >
+                    <GearArt
+                      kind={kind}
+                      id={item.id}
+                      color={item.colors?.[0]}
+                      tilt={isRacket}
+                      className={isRacket ? 'h-[90%]' : 'w-full'}
+                    />
+                  </div>
+                  <div className="p-3">
+                    <p className="text-xs font-semibold text-slate-500">{BRANDS[item.brand]}</p>
+                    <p className="mt-0.5 break-words font-bold leading-snug text-slate-800 group-hover:underline group-hover:underline-offset-4">
+                      {item.name}
+                    </p>
+                    <p className="mt-1 text-sm leading-snug text-slate-600">
+                      {specLine(item, kind)}
+                    </p>
+                  </div>
+                </Link>
                   {onAdd && (
-                    <div className="mt-auto pt-3">
+                    <div className="px-3 pb-3">
                       <button
                         onClick={() => (has ? onRemove(kind, item.id) : onAdd(kind, item))}
                         disabled={!has && full}
@@ -437,7 +401,6 @@ function Catalog({ title = '從裝備庫挑選', catalog, gear, onAdd, onRemove 
                       </button>
                     </div>
                   )}
-                </div>
               </li>
             )
           })}
@@ -445,7 +408,7 @@ function Catalog({ title = '從裝備庫挑選', catalog, gear, onAdd, onRemove 
       )}
       {items.length > limit && (
         <button
-          onClick={() => setLimit(limit + PAGE)}
+          onClick={() => setView((v) => ({ ...v, limit: limit + PAGE }))}
           className="mt-4 w-full rounded-xl border border-slate-300 bg-white py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50"
         >
           再看 {Math.min(PAGE, items.length - limit)} 件

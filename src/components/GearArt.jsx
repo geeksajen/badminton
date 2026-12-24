@@ -42,7 +42,7 @@ export function RacketArt({ color }) {
   )
 }
 
-function ShoeArt({ color }) {
+export function ShoeArt({ color }) {
   const [main, accent] = colorPair(color)
   return (
     <svg viewBox="12 14 178 90" className="h-full w-full" aria-hidden="true">
