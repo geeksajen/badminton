@@ -20,13 +20,14 @@ import {
   writeCache,
 } from '../utils/cache'
 import { fetchCourses } from '../utils/courses'
+import { isEnded, taipeiNow } from '../utils/schedule'
 import CourseCard from '../components/CourseCard'
 
 export default function Home() {
   const { user } = useAuth()
   const navigate = useNavigate()
 
-  const [courses, setCourses] = useState([])
+  const [allCourses, setCourses] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [fromCache, setFromCache] = useState(false)
@@ -99,6 +100,12 @@ export default function Home() {
     loadMyRegs(false)
   }, [loadMyRegs])
 
+  // 最後一堂已下課的課程自動下架（資料仍保留，教練後台和個人專區看得到）。
+  const courses = useMemo(() => {
+    const now = taipeiNow()
+    return allCourses.filter((c) => !isEnded(c, now))
+  }, [allCourses])
+
   // 課程篩選：關鍵字（課名/教練/地點）+「只看尚有名額」。純前端，不額外讀 Firestore。
   const visibleCourses = useMemo(() => {
     const kw = search.trim().toLowerCase()
@@ -162,6 +169,10 @@ export default function Home() {
         if (regSnap.exists() && regSnap.data().status !== 'cancelled') {
           throw new Error('ALREADY_REGISTERED')
         }
+        // 頁面開著沒重整時，課程可能已經結束。
+        if (isEnded(data, taipeiNow())) {
+          throw new Error('ENDED')
+        }
         if (current >= max) {
           throw new Error('FULL')
         }
@@ -219,6 +230,9 @@ export default function Home() {
       } else if (err.message === 'FULL') {
         showToast('error', '抱歉，這堂課剛剛已額滿。')
         clearCache(COURSES_CACHE_KEY)
+        loadCourses(true)
+      } else if (err.message === 'ENDED') {
+        showToast('error', '這堂課已經結束，無法報名。')
         loadCourses(true)
       } else if (err.message === 'COURSE_NOT_FOUND') {
         showToast('error', '找不到這堂課程，可能已被移除。')

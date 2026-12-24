@@ -33,7 +33,7 @@ npm run deploy               # 部署到 GitHub Pages
 - 個人專區用 `where(user_id == 我)` + client 端排序，避免建立複合索引。
 
 ## 資料結構
-- `courses`：`title, coach, location, time, price, max_capacity, current_registrations`
+- `courses`：`title, coach, location, dates, start_time, end_time, time, price, max_capacity, current_registrations`
 - `registrations`（文件 ID = `{uid}_{courseId}`）：
   `registration_id, user_id, user_name, user_email, course_id, course_title, status, payment_notified, created_at`
   - `status`：`pending`（待繳費）/ `confirmed`（已確認，由教練在後台設定）/ `cancelled`（已取消）

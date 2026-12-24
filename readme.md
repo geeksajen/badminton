@@ -30,7 +30,7 @@
 
 2. **`courses`（課程主表）集合**：
    - 文件 ID：自動生成（例如：`course_001`）
-   - 欄位：title (string), coach (string), location (string), time (string), price (number), max_capacity (number), current_registrations (number), payment_info (string，匯款資訊), owner_uid (string，建立課程的教練 uid), owner_name (string)。
+   - 欄位：title (string), coach (string), location (string), dates (array，上課日期 `YYYY-MM-DD`), start_time / end_time (string，`HH:MM`), time (string，時間摘要；舊課程只有這個欄位), price (number), max_capacity (number), current_registrations (number), payment_info (string，匯款資訊), owner_uid (string，建立課程的教練 uid), owner_name (string)。
    - 教練只能編輯 / 刪除 `owner_uid` 是自己的課程；沒有 `owner_uid` 的舊課程只有系統管理員能管理。
    - `current_registrations` 只能和報名紀錄在同一筆交易裡一起 +1 / -1，且不可超過 `max_capacity`（規則強制檢查）。
    - 教練 / 系統管理員在後台網頁直接 CRUD，或用 seed 腳本初始化。

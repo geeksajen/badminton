@@ -10,16 +10,35 @@ import {
 import { db } from '../firebase/config'
 import { useAuth } from '../contexts/AuthContext'
 import { COURSES_CACHE_KEY, clearCache } from '../utils/cache'
+import {
+  addDays,
+  formatDate,
+  hasDates,
+  isEnded,
+  scheduleText,
+  taipeiNow,
+  weeklyDates,
+} from '../utils/schedule'
 import { fetchVenues, matchVenue } from '../utils/venues'
 
 const EMPTY_FORM = {
   title: '',
   coach: '',
   location: '',
-  time: '',
+  dates: [],
+  start_time: '',
+  end_time: '',
   price: '',
   max_capacity: '',
   payment_info: '',
+}
+
+const MAX_WEEKS = 52
+
+// 舊課程只有文字時間，例如「每週六 12:00-14:00」；抓得到時段就先帶入表單。
+function parseHours(text) {
+  const m = (text || '').match(/(\d{1,2}:\d{2})\s*[-–—~～至到]\s*(\d{1,2}:\d{2})/)
+  return m ? [m[1].padStart(5, '0'), m[2].padStart(5, '0')] : ['', '']
 }
 
 export default function CourseManager() {
@@ -34,17 +53,25 @@ export default function CourseManager() {
   const [busyId, setBusyId] = useState(null)
   const [formError, setFormError] = useState('')
   const [venues, setVenues] = useState([])
+  const [newDate, setNewDate] = useState('')
+  const [newWeeks, setNewWeeks] = useState('1')
 
   const loadCourses = useCallback(async () => {
     setLoading(true)
     setError('')
     try {
       const snap = await getDocs(collection(db, 'courses'))
+      const now = taipeiNow()
       const list = snap.docs
         .map((d) => ({ id: d.id, ...d.data() }))
         // 教練只看得到自己的課程；系統管理員看全部。
         .filter((c) => isSystemAdmin || c.owner_uid === uid)
-        .sort((a, b) => (a.title || '').localeCompare(b.title || '', 'zh-Hant'))
+        // 已結束的排最後，其餘依名稱。
+        .sort(
+          (a, b) =>
+            isEnded(a, now) - isEnded(b, now) ||
+            (a.title || '').localeCompare(b.title || '', 'zh-Hant'),
+        )
       setCourses(list)
     } catch (err) {
       console.error(err)
@@ -69,8 +96,40 @@ export default function CourseManager() {
 
   const setField = (k, v) => setForm((f) => ({ ...f, [k]: v }))
 
+  const now = taipeiNow()
+  const today = now.slice(0, 10)
+  const minDate = addDays(today, -365)
+  const maxDate = addDays(today, 730)
+  const editingCourse = courses.find((c) => c.id === editingId)
+
+  // 把「日期 + 連續幾週」併入已選日期；填錯時回傳錯誤訊息。
+  const mergeNewDates = () => {
+    if (!newDate) return { dates: form.dates }
+    const weeks = Number(newWeeks)
+    if (newDate < minDate || newDate > maxDate)
+      return { error: '上課日期的年份好像不對，請再確認。' }
+    if (!Number.isInteger(weeks) || weeks < 1 || weeks > MAX_WEEKS)
+      return { error: `連續週數請填 1 到 ${MAX_WEEKS}。` }
+    const merged = new Set([...form.dates, ...weeklyDates(newDate, weeks)])
+    return { dates: [...merged].sort() }
+  }
+
+  const resetNewDate = () => {
+    setNewDate('')
+    setNewWeeks('1')
+  }
+
+  const handleAddDates = () => {
+    const { dates, error: dateError } = mergeNewDates()
+    setFormError(dateError || '')
+    if (dateError) return
+    setField('dates', dates)
+    resetNewDate()
+  }
+
   const resetForm = () => {
     setForm(EMPTY_FORM)
+    resetNewDate()
     setEditingId(null)
     setFormError('')
   }
@@ -78,11 +137,15 @@ export default function CourseManager() {
   const startEdit = (course) => {
     setEditingId(course.id)
     setFormError('')
+    resetNewDate()
+    const [start, end] = parseHours(course.time)
     setForm({
       title: course.title ?? '',
       coach: course.coach ?? '',
       location: course.location ?? '',
-      time: course.time ?? '',
+      dates: hasDates(course) ? course.dates : [],
+      start_time: course.start_time || start,
+      end_time: course.end_time || end,
       price: String(course.price ?? ''),
       max_capacity: String(course.max_capacity ?? ''),
       payment_info: course.payment_info ?? '',
@@ -104,10 +167,30 @@ export default function CourseManager() {
     if (!Number.isInteger(maxCap) || maxCap <= 0)
       return setFormError('名額上限請填大於 0 的整數。')
 
+    // 日期填了但忘記按「加入」時，一起算進去。
+    const { dates, error: dateError } = mergeNewDates()
+    if (dateError) return setFormError(dateError)
+    const schedule = {
+      dates,
+      start_time: form.start_time,
+      end_time: form.end_time,
+    }
+    // 還沒填日期的舊課程可以先改其他欄位，時間文字維持原樣。
+    const keepOldTime =
+      editingCourse && !hasDates(editingCourse) && dates.length === 0
+    if (!keepOldTime) {
+      if (dates.length === 0) return setFormError('請加入至少一個上課日期。')
+      if (!form.start_time || !form.end_time)
+        return setFormError('請填上課的開始和結束時間。')
+      if (form.end_time <= form.start_time)
+        return setFormError('結束時間要晚於開始時間。')
+      if (!editingId && isEnded(schedule, taipeiNow()))
+        return setFormError('上課日期都已經過了，請加入之後的日期。')
+    }
+
     // 編輯時：名額上限不可低於目前已報名人數，避免出現「-N 個名額」。
     if (editingId) {
-      const cur = courses.find((c) => c.id === editingId)
-      const taken = cur?.current_registrations ?? 0
+      const taken = editingCourse?.current_registrations ?? 0
       if (maxCap < taken)
         return setFormError(`名額上限不可小於目前已報名人數（${taken} 人）。`)
     }
@@ -118,7 +201,10 @@ export default function CourseManager() {
       title,
       coach: form.coach.trim() || (editingId ? '' : myName),
       location: form.location.trim(),
-      time: form.time.trim(),
+      // time 是給還開著舊版網頁的人看的文字，新版畫面都用日期欄位。
+      ...(keepOldTime
+        ? {}
+        : { ...schedule, time: scheduleText(schedule, taipeiNow()) }),
       price,
       max_capacity: maxCap,
       payment_info: form.payment_info.trim(),
@@ -224,14 +310,104 @@ export default function CourseManager() {
               </span>
             )}
           </Field>
-          <Field label="時間">
-            <input
-              value={form.time}
-              onChange={(e) => setField('time', e.target.value)}
-              placeholder="每週六 09:00–11:00"
-              className={inputCls}
-            />
-          </Field>
+          <fieldset className="rounded-xl border border-slate-200 p-4 sm:col-span-2">
+            <legend className="px-1 text-xs font-medium text-slate-600">
+              上課日期與時間<span className="text-rose-500"> *</span>
+            </legend>
+            {editingCourse && !hasDates(editingCourse) && (
+              <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-700">
+                這堂課還沒有上課日期
+                {editingCourse.time && `，原本寫的是「${editingCourse.time}」`}
+                。補上日期後，球友才能用「今天」「這週末」找到它。
+              </p>
+            )}
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="開始時間">
+                <input
+                  type="time"
+                  value={form.start_time}
+                  onChange={(e) => setField('start_time', e.target.value)}
+                  className={inputCls}
+                />
+              </Field>
+              <Field label="結束時間">
+                <input
+                  type="time"
+                  value={form.end_time}
+                  onChange={(e) => setField('end_time', e.target.value)}
+                  className={inputCls}
+                />
+              </Field>
+            </div>
+            <div className="mt-3 flex flex-wrap items-end gap-3">
+              <div className="min-w-[9rem] flex-1">
+                <Field label="第一堂日期">
+                  <input
+                    type="date"
+                    min={minDate}
+                    max={maxDate}
+                    value={newDate}
+                    onChange={(e) => setNewDate(e.target.value)}
+                    className={inputCls}
+                  />
+                </Field>
+              </div>
+              <div className="w-24">
+                <Field label="連續幾週">
+                  <input
+                    type="number"
+                    min="1"
+                    max={MAX_WEEKS}
+                    value={newWeeks}
+                    onChange={(e) => setNewWeeks(e.target.value)}
+                    className={inputCls}
+                  />
+                </Field>
+              </div>
+              <button
+                type="button"
+                onClick={handleAddDates}
+                disabled={!newDate}
+                className="rounded-xl border border-brand-600 bg-white px-4 py-2 text-sm font-semibold text-brand-700 transition hover:bg-brand-50 disabled:opacity-50"
+              >
+                加入日期
+              </button>
+            </div>
+            <p className="mt-1.5 text-xs text-slate-500">
+              單次課填 1 週。一週上兩天的課，兩天分別加入。
+            </p>
+            {form.dates.length > 0 && (
+              <>
+                <p className="mt-3 text-xs font-medium text-slate-600">
+                  共 {form.dates.length} 堂，遇到停課可以按 ✕ 拿掉那天：
+                </p>
+                <ul className="mt-1.5 flex flex-wrap gap-2">
+                  {form.dates.map((d) => (
+                    <li key={d}>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setField(
+                            'dates',
+                            form.dates.filter((x) => x !== d),
+                          )
+                        }
+                        aria-label={`移除 ${formatDate(d, now)}`}
+                        className="rounded-lg bg-slate-100 px-2.5 py-1.5 text-sm text-slate-700 transition hover:bg-rose-50 hover:text-rose-700"
+                      >
+                        {formatDate(d, now)} ✕
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                {isEnded(form, now) && (
+                  <p className="mt-2 text-xs text-amber-700">
+                    這些日期都已經過了，課程不會出現在首頁和地圖。
+                  </p>
+                )}
+              </>
+            )}
+          </fieldset>
           <Field label="學費 (NT$)" required>
             <input
               type="number"
@@ -319,6 +495,16 @@ export default function CourseManager() {
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-bold text-slate-800">{c.title}</span>
+                    {isEnded(c, now) && (
+                      <span className="rounded-full bg-slate-200 px-2 py-0.5 text-[11px] font-semibold text-slate-500">
+                        已結束，已下架
+                      </span>
+                    )}
+                    {!hasDates(c) && (
+                      <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-700">
+                        請補上課日期
+                      </span>
+                    )}
                     {isSystemAdmin && (
                       <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-500">
                         {c.owner_uid === uid
@@ -328,8 +514,9 @@ export default function CourseManager() {
                     )}
                   </div>
                   <div className="mt-0.5 text-xs text-slate-500">
-                    {[c.coach, c.time, c.location].filter(Boolean).join(' · ') ||
-                      '—'}
+                    {[c.coach, scheduleText(c, now), c.location]
+                      .filter(Boolean)
+                      .join(' · ') || '—'}
                   </div>
                   <div className="mt-1 text-xs text-slate-400">
                     NT$ {Number(c.price ?? 0).toLocaleString()}　·　報名 {taken}/

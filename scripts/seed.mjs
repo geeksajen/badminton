@@ -17,6 +17,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { initializeApp, cert } from 'firebase-admin/app'
 import { getFirestore, FieldValue } from 'firebase-admin/firestore'
+import { addDays, scheduleText, taipeiNow, weeklyDates } from '../src/utils/schedule.js'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const keyPath = join(__dirname, '..', 'serviceAccountKey.json')
@@ -24,15 +25,26 @@ const keyPath = join(__dirname, '..', 'serviceAccountKey.json')
 // ──────────────────────────────────────────────────────────────
 // 👉 想改課程內容，直接編輯下面這個清單，存檔後重新 `npm run seed` 即可。
 //    id 請保持唯一（英文/數字），它就是 Firestore 的文件 ID。
+//    first_date 是第一堂日期，weeks 是連續幾週；範例會自動抓下週之後的日期。
 //    price / max_capacity 請填數字；current_registrations 由系統自動設為 0。
 // ──────────────────────────────────────────────────────────────
+const NOW = taipeiNow()
+// 7 天後起，第一個星期 weekday（0 = 日 … 6 = 六）。
+function nextWeekday(weekday) {
+  const from = addDays(NOW.slice(0, 10), 7)
+  return addDays(from, (weekday - new Date(from).getUTCDay() + 7) % 7)
+}
+
 const COURSES = [
   {
     id: 'course_001',
     title: '週六初階班',
     coach: '林教練',
     location: '中正運動中心 3 樓',
-    time: '每週六 09:00–11:00',
+    first_date: nextWeekday(6),
+    weeks: 8,
+    start_time: '09:00',
+    end_time: '11:00',
     price: 1200,
     max_capacity: 12,
   },
@@ -41,7 +53,10 @@ const COURSES = [
     title: '週日進階班',
     coach: '陳教練',
     location: '大安運動中心 羽球場 A',
-    time: '每週日 14:00–16:00',
+    first_date: nextWeekday(0),
+    weeks: 8,
+    start_time: '14:00',
+    end_time: '16:00',
     price: 1500,
     max_capacity: 10,
   },
@@ -50,7 +65,10 @@ const COURSES = [
     title: '平日夜間體驗班',
     coach: '王教練',
     location: '松山運動中心 2 樓',
-    time: '每週三 19:00–21:00',
+    first_date: nextWeekday(3),
+    weeks: 4,
+    start_time: '19:00',
+    end_time: '21:00',
     price: 800,
     max_capacity: 16,
   },
@@ -79,7 +97,9 @@ async function main() {
   let created = 0
   let skipped = 0
   for (const course of COURSES) {
-    const { id, ...data } = course
+    const { id, first_date, weeks, ...data } = course
+    data.dates = weeklyDates(first_date, weeks)
+    data.time = scheduleText(data, NOW)
     const ref = db.collection('courses').doc(id)
     const snap = await ref.get()
     if (snap.exists) {

@@ -13,6 +13,8 @@ import { db } from '../firebase/config'
 import { useAuth } from '../contexts/AuthContext'
 import { COURSES_CACHE_KEY, clearCache, myRegsCacheKey } from '../utils/cache'
 import { fetchCourses } from '../utils/courses'
+import { isEnded, taipeiNow } from '../utils/schedule'
+import CourseSchedule from '../components/CourseSchedule'
 import CoachApplyCard from '../components/CoachApplyCard'
 
 const STATUS_META = {
@@ -140,15 +142,19 @@ export default function Dashboard() {
     }
   }
 
-  // 個人統計摘要：進行中（待繳費+已確認）、待繳費、已確認。
+  // 個人統計摘要：進行中（待繳費+已確認，不含已結束的課程）、待繳費、已確認。
   const summary = useMemo(() => {
     const active = registrations.filter((r) => r.status !== 'cancelled')
+    const now = taipeiNow()
     return {
-      active: active.length,
+      active: active.filter((r) => {
+        const course = coursesById[r.course_id]
+        return !course || !isEnded(course, now)
+      }).length,
       pending: active.filter((r) => r.status === 'pending').length,
       confirmed: active.filter((r) => r.status === 'confirmed').length,
     }
-  }, [registrations])
+  }, [registrations, coursesById])
 
   return (
     <div>
@@ -190,9 +196,7 @@ export default function Dashboard() {
             const isConfirmed = reg.status === 'confirmed'
             const busy = busyId === reg.id
             const course = coursesById[reg.course_id]
-            const courseInfo = course
-              ? [course.time, course.location].filter(Boolean).join(' · ')
-              : ''
+            const ended = course ? isEnded(course, taipeiNow()) : false
             return (
               <div
                 key={reg.id}
@@ -203,14 +207,22 @@ export default function Dashboard() {
                     <h3 className="text-lg font-bold text-slate-800">
                       {reg.course_title}
                     </h3>
-                    {courseInfo && (
-                      <p className="mt-0.5 text-sm text-slate-500">{courseInfo}</p>
+                    {course && (
+                      <div className="mt-0.5 text-sm text-slate-500">
+                        <CourseSchedule course={course} />
+                        {course.location && <div>{course.location}</div>}
+                      </div>
                     )}
                     <p className="mt-0.5 text-xs text-slate-400">
                       報名人：{reg.user_name}
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
+                    {ended && !isCancelled && (
+                      <span className="rounded-full bg-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-500">
+                        課程已結束
+                      </span>
+                    )}
                     <span
                       className={
                         'rounded-full px-2.5 py-1 text-xs font-semibold ' +

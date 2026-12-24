@@ -3,10 +3,18 @@ import { Link } from 'react-router-dom'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { fetchCourses } from '../utils/courses'
+import { hasDates, isEnded, isInRange, taipeiNow } from '../utils/schedule'
+import CourseSchedule from '../components/CourseSchedule'
 import { directionsUrl, fetchVenues, matchVenue } from '../utils/venues'
 
 const CITIES = ['臺北市', '新北市', '桃園市']
 const KINDS = { public: '運動中心', private: '民營球館' }
+
+const RANGES = [
+  { key: '', label: '全部日期' },
+  { key: 'today', label: '今天' },
+  { key: 'weekend', label: '這週末' },
+]
 
 const selectCls =
   'rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100'
@@ -34,6 +42,8 @@ export default function VenueMap() {
   const [city, setCity] = useState('')
   const [kind, setKind] = useState('')
   const [onlyCourses, setOnlyCourses] = useState(false)
+  const [range, setRange] = useState('') // '' | 'today' | 'weekend'
+  const [now, setNow] = useState(() => taipeiNow())
   const [search, setSearch] = useState('')
   const [selectedId, setSelectedId] = useState(null)
 
@@ -67,18 +77,27 @@ export default function VenueMap() {
     }
   }, [])
 
+  // 先拿掉已結束的課程，再套用日期篩選。
+  const { shown, undated } = useMemo(() => {
+    const open = courses.filter((c) => !isEnded(c, now))
+    return {
+      shown: range ? open.filter((c) => isInRange(c, range, now)) : open,
+      undated: open.filter((c) => !hasDates(c)).length,
+    }
+  }, [courses, range, now])
+
   const { byVenue, unmatched } = useMemo(() => {
     const map = new Map()
     const rest = []
     if (venues.length > 0) {
-      for (const course of courses) {
+      for (const course of shown) {
         const venue = matchVenue(course.location, venues)
         if (!venue) rest.push(course)
         else map.set(venue.id, [...(map.get(venue.id) || []), course])
       }
     }
     return { byVenue: map, unmatched: rest }
-  }, [courses, venues])
+  }, [shown, venues])
 
   const visible = useMemo(() => {
     const kw = search.trim().toLowerCase().replace(/台/g, '臺')
@@ -86,7 +105,8 @@ export default function VenueMap() {
       .filter((v) => {
         if (city && v.city !== city) return false
         if (kind && v.kind !== kind) return false
-        if (onlyCourses && !byVenue.has(v.id)) return false
+        // 選了日期就是在找課，只留下那幾天有課的球館。
+        if ((onlyCourses || range) && !byVenue.has(v.id)) return false
         if (!kw) return true
         const courseText = (byVenue.get(v.id) || [])
           .map((c) => `${c.title} ${c.coach}`)
@@ -100,7 +120,7 @@ export default function VenueMap() {
         (a, b) =>
           (byVenue.get(b.id)?.length || 0) - (byVenue.get(a.id)?.length || 0),
       )
-  }, [venues, byVenue, city, kind, onlyCourses, search])
+  }, [venues, byVenue, city, kind, onlyCourses, range, search])
 
   // 建立地圖（只做一次）
   useEffect(() => {
@@ -165,7 +185,33 @@ export default function VenueMap() {
         雙北、桃園的運動中心與民營羽球館。標有數字的球館有課程可以報名。
       </p>
 
-      <div className="mb-3 mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+      <div
+        role="group"
+        aria-label="上課日期"
+        className="mt-4 inline-flex rounded-xl bg-slate-100 p-1"
+      >
+        {RANGES.map((r) => (
+          <button
+            key={r.key}
+            type="button"
+            aria-pressed={range === r.key}
+            onClick={() => {
+              setNow(taipeiNow()) // 頁面開著跨日時，「今天」才會正確
+              setRange(r.key)
+            }}
+            className={
+              'rounded-lg px-4 py-2 text-sm font-semibold transition ' +
+              (range === r.key
+                ? 'bg-white text-slate-800 shadow-sm'
+                : 'text-slate-500 hover:text-slate-700')
+            }
+          >
+            {r.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="mb-3 mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -202,7 +248,8 @@ export default function VenueMap() {
         <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-600">
           <input
             type="checkbox"
-            checked={onlyCourses}
+            checked={onlyCourses || Boolean(range)}
+            disabled={Boolean(range)}
             onChange={(e) => setOnlyCourses(e.target.checked)}
             className="h-4 w-4 accent-brand-600"
           />
@@ -219,6 +266,12 @@ export default function VenueMap() {
         <div className="mb-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-700">
           目前讀不到課程，地圖先只顯示球館。
         </div>
+      )}
+
+      {range && undated > 0 && (
+        <p className="mb-3 text-sm text-slate-500">
+          另有 {undated} 堂課還沒填上課日期，選「全部日期」才看得到。
+        </p>
       )}
 
       {/* isolate：避免 Leaflet 的圖層蓋住上方導覽列 */}
@@ -252,7 +305,9 @@ export default function VenueMap() {
       </h2>
       {!loading && !error && visible.length === 0 && (
         <div className="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-10 text-center text-sm text-slate-500">
-          找不到符合條件的球館，試試其他關鍵字或取消篩選。
+          {range
+            ? `${RANGES.find((r) => r.key === range).label}沒有符合條件的課程，可以改選「全部日期」。`
+            : '找不到符合條件的球館，試試其他關鍵字或取消篩選。'}
         </div>
       )}
       <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -408,7 +463,8 @@ function VenueDetail({ venue, courses, onClose }) {
                 <div className="min-w-0 text-sm">
                   <div className="font-semibold text-slate-800">{c.title}</div>
                   <div className="text-slate-500">
-                    {[c.coach, c.time].filter(Boolean).join(' · ')}
+                    {c.coach}
+                    <CourseSchedule course={c} />
                   </div>
                   <div className="text-slate-500">
                     NT$ {Number(c.price ?? 0).toLocaleString()} ·{' '}

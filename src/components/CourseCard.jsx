@@ -1,3 +1,5 @@
+import CourseSchedule from './CourseSchedule'
+
 export default function CourseCard({
   course,
   onRegister,
@@ -38,7 +40,9 @@ export default function CourseCard({
         </div>
         <div className="flex gap-2">
           <dt className="w-12 shrink-0 text-slate-400">時間</dt>
-          <dd>{course.time || '—'}</dd>
+          <dd className="min-w-0">
+            <CourseSchedule course={course} />
+          </dd>
         </div>
         <div className="flex gap-2">
           <dt className="w-12 shrink-0 text-slate-400">學費</dt>
