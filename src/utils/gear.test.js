@@ -32,9 +32,12 @@ test('照片只對應裝備庫裡的裝備與配色，而且都是網址', () =>
   const byId = new Map([...catalog.rackets, ...catalog.shoes].map((x) => [x.id, x]))
   for (const [id, urls] of Object.entries(photos)) {
     assert.ok(byId.has(id), id)
-    for (const [color, url] of Object.entries(urls)) {
+    for (const [color, photo] of Object.entries(urls)) {
       assert.ok(color === '' || byId.get(id).colors.includes(color), `${id} ${color}`)
-      assert.match(url, /^https:\/\//, id)
+      assert.match(photo.src, /^https:\/\//, id)
+      assert.equal(photo.box.length, 4, id)
+      assert.ok(photo.box.every((n) => n >= 0 && n <= 1), id)
+      assert.ok(photo.ratio > 0 && photo.bg > 200 && photo.bg <= 255, id)
     }
   }
 })

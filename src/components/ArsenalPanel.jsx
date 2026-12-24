@@ -19,12 +19,12 @@ export default function ArsenalPanel() {
 
   return (
     <section className="mb-5 flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 sm:gap-6 sm:p-5">
-      <div className="arsenal-wall flex h-44 w-36 shrink-0 items-center justify-center rounded-xl sm:w-48">
+      <div className="arsenal-wall flex h-52 w-32 shrink-0 items-center justify-center rounded-xl sm:w-44">
         <GearArt
           kind="rackets"
           id={mainEntry?.id}
           color={mainEntry?.color}
-          className={'h-40 ' + (mainEntry ? '' : 'opacity-30')}
+          className={'h-44 w-full ' + (mainEntry ? '' : 'opacity-40')}
         />
       </div>
       <div className="min-w-0">
@@ -45,14 +45,14 @@ export default function ArsenalPanel() {
               </p>
             )}
             {others.length > 0 && (
-              <div className="arsenal-wall mt-2 inline-flex items-center gap-1.5 rounded-lg px-2 py-1">
+              <div className="mt-3 flex items-center gap-3">
                 {others.map(([kind, x]) => (
                   <GearArt
                     key={x.id}
                     kind={kind}
                     id={x.id}
                     color={x.color}
-                    className={kind === 'rackets' ? 'h-10' : 'h-5'}
+                    className={kind === 'rackets' ? 'h-14' : 'w-14'}
                   />
                 ))}
               </div>

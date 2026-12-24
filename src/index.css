@@ -58,7 +58,8 @@ body {
   font-family: 'Dela Gothic One', 'PingFang TC', 'Noto Sans TC', sans-serif;
 }
 
-/* ── 軍火庫武器牆（洞洞板） ── */
+/* ── 軍火庫展示牆 ──
+   淺色底，商品照的白底才能用 multiply 融進去。 */
 .arsenal-wall {
-  background: radial-gradient(circle, #1b2430 1.5px, transparent 2px) 0 0 / 16px 16px #323e4f;
+  background: linear-gradient(#f3f5f7, #e6eaee);
 }

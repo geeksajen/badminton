@@ -71,5 +71,5 @@
 - 球拍欄位：`weights` 重量、`grips` 握把、`tension` 建議磅數（`≤32` 代表品牌只標上限；有多種重量時記最重那款）、`balance` 平衡（heavy / even / light）、`flex` 中桿硬度（xs 特硬 → f 軟）。
 - 球鞋欄位：`code` 官方型號、`fits` 楦型（standard / wide / slim）。
 - 插圖是自己畫的（`src/components/GearArt.jsx`），依 `colors` 上色，不使用品牌照片。
-- 官網商品照：`public/gear-photos.json` 只存品牌官網的圖片網址，不下載圖片。尚未取得授權，由 `src/config.js` 的 `GEAR_PHOTOS` 控制，目前只有系統管理員看得到，改成 `off` 就全部關閉。
+- 官網商品照：`public/gear-photos.json` 只存品牌官網的圖片網址，以及裝備在照片裡的位置（`box`，用來裁掉留白、統一大小），不下載圖片。尚未取得授權，由 `src/config.js` 的 `GEAR_PHOTOS` 控制，目前只有系統管理員看得到，改成 `off` 就全部關閉。
 - 使用者的清單存在 `users/{uid}.gear`，格式限制見 `firestore.rules` 的 `validGear()`。

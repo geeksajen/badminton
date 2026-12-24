@@ -107,26 +107,26 @@ function Wall({ gear, byId, selected, onSelect }) {
     const active = selected?.kind === kind && selected.id === x.id
     const note = [isMain && '主武器', x.lbs > 0 && `${x.lbs} 磅`, x.role].filter(Boolean)
     return (
-      <li key={x.id}>
+      <li key={x.id} className={kind === 'rackets' ? 'w-1/3 sm:w-36' : 'w-1/2 sm:w-48'}>
         <button
           onClick={() => onSelect(active ? null : { kind, id: x.id })}
           aria-pressed={active}
           className={
-            'flex h-full w-full flex-col items-center rounded-xl px-1 pb-2 pt-3 text-center text-white transition hover:bg-white/10 ' +
-            (active ? 'bg-white/15 ring-2 ring-amber-300' : '')
+            'flex h-full w-full flex-col items-center rounded-xl px-1.5 pb-3 pt-3 text-center text-slate-800 ' +
+            (active ? 'ring-2 ring-brand-600' : 'hover:ring-2 hover:ring-slate-300')
           }
         >
           <GearArt
             kind={kind}
             id={x.id}
             color={x.color}
-            className={kind === 'rackets' ? 'h-44 sm:h-52' : 'h-20'}
+            className={kind === 'rackets' ? 'h-48 w-full sm:h-60' : 'w-full max-w-36'}
           />
-          <span className="mt-2 break-words text-sm font-bold leading-tight">
+          <span className="mt-3 break-words text-sm font-bold leading-tight">
             {byId.get(x.id)?.name || '已下架的裝備'}
           </span>
           {note.length > 0 && (
-            <span className={'mt-1 text-xs ' + (isMain ? 'text-amber-300' : 'text-slate-300')}>
+            <span className={'mt-1 text-xs ' + (isMain ? 'font-semibold text-brand-700' : 'text-slate-600')}>
               {note.join(' · ')}
             </span>
           )}
@@ -138,16 +138,16 @@ function Wall({ gear, byId, selected, onSelect }) {
   return (
     <section aria-label="武器牆" className="arsenal-wall mt-4 rounded-2xl p-3 sm:p-5">
       {empty ? (
-        <p className="py-14 text-center text-sm text-slate-300">
+        <p className="py-14 text-center text-sm text-slate-600">
           牆上還是空的，從下面的裝備庫挑第一支球拍吧。
         </p>
       ) : (
         <>
-          <ul className="grid grid-cols-3 gap-1 sm:grid-cols-4 md:grid-cols-6">
+          <ul className="flex flex-wrap justify-center gap-y-2">
             {rackets.map((x) => slot('rackets', x))}
           </ul>
           {gear.shoes.length > 0 && (
-            <ul className="mt-3 grid grid-cols-2 gap-1 border-t border-white/15 pt-2 sm:grid-cols-4">
+            <ul className="mt-3 flex flex-wrap justify-center gap-y-2 border-t border-slate-300 pt-3">
               {gear.shoes.map((x) => slot('shoes', x))}
             </ul>
           )}
@@ -366,45 +366,53 @@ function Catalog({ catalog, gear, onAdd, onRemove }) {
           裝備庫裡還沒有符合的{KINDS[kind]}，換個關鍵字或放寬條件試試。
         </p>
       ) : (
-        <ul className="mt-4 grid gap-3 sm:grid-cols-2">
-          {items.slice(0, limit).map((item) => (
-            <li
-              key={item.id}
-              className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3"
-            >
-              <div className="arsenal-wall flex h-20 w-16 shrink-0 items-center justify-center rounded-lg">
-                <GearArt
-                  kind={kind}
-                  id={item.id}
-                  color={item.colors?.[0]}
-                  className={isRacket ? 'h-[4.5rem]' : 'w-14'}
-                />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold text-slate-500">{BRANDS[item.brand]}</p>
-                <p className="break-words font-bold leading-snug text-slate-800">{item.name}</p>
-                <p className="text-sm text-slate-600">{specLine(item, kind)}</p>
-              </div>
-              {owned.has(item.id) ? (
-                <button
-                  onClick={() => onRemove(kind, item.id)}
-                  aria-label={`把 ${item.name} 移出軍火庫`}
-                  className="shrink-0 rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50"
+        <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+          {items.slice(0, limit).map((item) => {
+            const has = owned.has(item.id)
+            return (
+              <li
+                key={item.id}
+                className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white"
+              >
+                <div
+                  className={
+                    'flex items-center justify-center overflow-hidden bg-[#f1f3f5] ' +
+                    (isRacket ? 'aspect-[4/5]' : 'aspect-[4/3] px-4')
+                  }
                 >
-                  移除
-                </button>
-              ) : (
-                <button
-                  onClick={() => onAdd(kind, item)}
-                  disabled={full}
-                  aria-label={`把 ${item.name} 加入軍火庫`}
-                  className="shrink-0 rounded-lg bg-brand-700 px-3 py-2 text-sm font-semibold text-white hover:bg-brand-600 disabled:opacity-40"
-                >
-                  加入
-                </button>
-              )}
-            </li>
-          ))}
+                  <GearArt
+                    kind={kind}
+                    id={item.id}
+                    color={item.colors?.[0]}
+                    tilt={isRacket}
+                    className={isRacket ? 'h-[90%]' : 'w-full'}
+                  />
+                </div>
+                <div className="flex flex-1 flex-col p-3">
+                  <p className="text-xs font-semibold text-slate-500">{BRANDS[item.brand]}</p>
+                  <p className="mt-0.5 break-words font-bold leading-snug text-slate-800">
+                    {item.name}
+                  </p>
+                  <p className="mb-3 mt-1 text-sm leading-snug text-slate-600">
+                    {specLine(item, kind)}
+                  </p>
+                  <button
+                    onClick={() => (has ? onRemove(kind, item.id) : onAdd(kind, item))}
+                    disabled={!has && full}
+                    aria-label={has ? `把 ${item.name} 移出軍火庫` : `把 ${item.name} 加入軍火庫`}
+                    className={
+                      'mt-auto w-full rounded-lg border py-2 text-sm font-semibold disabled:opacity-40 ' +
+                      (has
+                        ? 'border-slate-300 text-slate-600 hover:bg-slate-50'
+                        : 'border-brand-700 bg-brand-700 text-white hover:bg-brand-600')
+                    }
+                  >
+                    {has ? '移除' : '加入'}
+                  </button>
+                </div>
+              </li>
+            )
+          })}
         </ul>
       )}
       {items.length > limit && (

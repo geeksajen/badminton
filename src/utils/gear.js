@@ -61,7 +61,8 @@ export function fetchCatalog() {
 
 let photosPromise = null
 
-// 官網商品照網址：{ 裝備 id: { '': 預設圖, 配色名稱: 該配色的圖 } }
+// 官網商品照：{ 裝備 id: { '': 預設圖, 配色名稱: 該配色的圖 } }
+// 每張圖是 { src, box, ratio, bg }，box 是裝備在照片裡的位置 [左, 上, 寬, 高]（比例）。
 export function fetchPhotos() {
   if (!photosPromise) {
     photosPromise = fetch(`${import.meta.env.BASE_URL}gear-photos.json`)

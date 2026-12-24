@@ -27,7 +27,7 @@ export function useCatalog() {
   return { catalog, byId, error }
 }
 
-// 這件裝備的官網照片網址；沒有照片或沒有權限看就回傳 undefined。
+// 這件裝備的官網照片；沒有照片或沒有權限看就回傳 undefined。
 export function useGearPhoto(id, color) {
   const { isSystemAdmin } = useAuth()
   const enabled = GEAR_PHOTOS === 'all' || (GEAR_PHOTOS === 'admin' && isSystemAdmin)
