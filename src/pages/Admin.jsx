@@ -32,7 +32,7 @@ const FILTERS = [
 
 const TAB_META = {
   regs: { title: '報名管理', desc: '確認學員繳費狀態、掌握各課程報名概況。' },
-  courses: { title: '課程管理', desc: '新增、編輯或刪除你自己的課程，學員首頁即時同步。' },
+  courses: { title: '課程管理', desc: '新增、編輯或刪除你自己的課程，學員在「課程報名」馬上看得到。' },
   profile: { title: '個人資料', desc: '維護你的顯示名稱、聯絡方式與專長介紹。' },
   review: { title: '教練審核', desc: '審核教練申請，可核准、拒絕或停權。（僅系統管理員）' },
   stars: { title: '球星頁申請', desc: '處理教練的認領、修改與下架申請。（僅系統管理員）' },
@@ -216,7 +216,7 @@ export default function Admin() {
       </div>
 
       {/* 分頁切換（教練審核僅系統管理員可見） */}
-      <div className="mb-5 inline-flex rounded-xl bg-slate-100 p-1">
+      <div className="mb-5 inline-flex max-w-full overflow-x-auto rounded-xl bg-slate-100 p-1">
         {[
           'regs',
           'courses',
@@ -227,7 +227,7 @@ export default function Admin() {
             key={key}
             onClick={() => setTab(key)}
             className={
-              'rounded-lg px-3 py-1.5 text-sm font-semibold transition sm:px-4 ' +
+              'shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-semibold transition sm:px-4 ' +
               (tab === key
                 ? 'bg-white text-slate-800 shadow-sm'
                 : 'text-slate-500 hover:text-slate-700')

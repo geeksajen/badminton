@@ -427,7 +427,7 @@ function Result({ result, card, pal, onRestart }) {
                   <p>NT$ {Number(course.price ?? 0).toLocaleString()}</p>
                 </div>
                 <Link
-                  to={`/?q=${encodeURIComponent(course.title || '')}`}
+                  to={`/courses?q=${encodeURIComponent(course.title || '')}`}
                   className="shrink-0 rounded-lg bg-brand-700 px-3 py-2 text-sm font-semibold text-white hover:bg-brand-600"
                 >
                   前往報名

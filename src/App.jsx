@@ -1,11 +1,13 @@
-import { Suspense, lazy } from 'react'
-import { Navigate, Route, Routes } from 'react-router-dom'
-import Navbar from './components/Navbar'
+import { Suspense, lazy, useEffect } from 'react'
+import { Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router-dom'
+import Footer from './components/Footer'
+import Navbar, { TabBar } from './components/Navbar'
 import ProtectedRoute from './components/ProtectedRoute'
 import Home from './pages/Home'
 import Login from './pages/Login'
 import Dashboard from './pages/Dashboard'
 import Admin from './pages/Admin'
+import { setPageTitle, titleOf } from './site'
 
 // 地圖套件較大，進到地圖頁才下載，不拖慢首頁。
 const VenueMap = lazy(() => import('./pages/VenueMap'))
@@ -14,12 +16,22 @@ const Stars = lazy(() => import('./pages/Stars'))
 const Arsenal = lazy(() => import('./pages/Arsenal'))
 
 export default function App() {
+  const { pathname } = useLocation()
+  const navType = useNavigationType()
+
+  useEffect(() => {
+    if (!pathname.startsWith('/stars/')) setPageTitle(titleOf(pathname))
+    // 從頁尾點連結時要回到頁面最上方；按返回鍵則留在原本的位置。
+    if (navType !== 'POP') window.scrollTo(0, 0)
+  }, [pathname, navType])
+
   return (
     <div className="flex min-h-full flex-col">
       <Navbar />
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6">
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/courses" element={<Home coursesOnly />} />
           <Route
             path="/map"
             element={
@@ -93,9 +105,8 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
-      <footer className="border-t border-slate-200 py-4 text-center text-xs text-slate-400">
-        🏸 羽球課程線上報名系統 · 以 $0 成本部署於 GitHub Pages + Firebase
-      </footer>
+      <Footer />
+      <TabBar />
     </div>
   )
 }

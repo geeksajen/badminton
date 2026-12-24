@@ -7,6 +7,7 @@ import StarRequest from '../components/StarRequest'
 import StarSpotlight, { StarTile } from '../components/StarSpotlight'
 import { useAuth } from '../contexts/AuthContext'
 import { useCatalog } from '../hooks/useGear'
+import { setPageTitle } from '../site'
 import { fetchCourses } from '../utils/courses'
 import { isEnded, taipeiNow } from '../utils/schedule'
 import { leadPool, starOfDay } from '../utils/stars'
@@ -45,6 +46,11 @@ export default function Stars() {
 
   const venueById = useMemo(() => new Map(venues.map((v) => [v.id, v])), [venues])
   const shared = { venueById, racketById: byId }
+
+  const starName = stars?.find((s) => s.id === id)?.name
+  useEffect(() => {
+    setPageTitle(starName ? `${starName}・主場球星` : '主場球星')
+  }, [starName])
 
   let content
   if (error) {
@@ -330,7 +336,7 @@ function Courses({ star }) {
                 {left > 0 ? `剩 ${left} 位` : '已額滿'}
               </span>
               <Link
-                to={`/?q=${encodeURIComponent(c.title || '')}`}
+                to={`/courses?q=${encodeURIComponent(c.title || '')}`}
                 className="shrink-0 rounded-lg bg-brand-700 px-4 py-2 text-sm font-bold text-white hover:bg-brand-600"
               >
                 {left > 0 ? '前往報名' : '查看課程'}
