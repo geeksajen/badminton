@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { collection, doc, getDocs, serverTimestamp, updateDoc } from 'firebase/firestore'
 import { db } from '../firebase/config'
+import { unpublishStar } from '../utils/starsStore'
 import { COACH_STATUS, COACH_STATUS_META } from '../config'
 
 const FILTERS = [
@@ -66,9 +67,11 @@ export default function CoachReview() {
           x.id === u.id ? { ...x, coach_status: status, review_note: note ?? x.review_note } : x,
         ),
       )
+      return true
     } catch (err) {
       console.error(err)
       alert('更新失敗，請稍後再試。')
+      return false
     } finally {
       setBusyId(null)
     }
@@ -78,10 +81,16 @@ export default function CoachReview() {
     const note = window.prompt('拒絕原因（選填，會顯示給申請者）：', '') ?? ''
     setStatus(u, COACH_STATUS.REJECTED, note)
   }
-  const suspend = (u) => {
+  const suspend = async (u) => {
     if (!window.confirm(`確定要停權教練「${u.display_name || u.email}」嗎？`)) return
     const note = window.prompt('停權原因（選填，會顯示給對方）：', '') ?? ''
-    setStatus(u, COACH_STATUS.SUSPENDED, note)
+    if (!(await setStatus(u, COACH_STATUS.SUSPENDED, note))) return
+    try {
+      await unpublishStar(u.id) // 停權後不再出現在主場球星
+    } catch (err) {
+      console.error(err)
+      alert('已停權，但球星頁沒有下架。請確認 firestore.rules 已發佈，再重新停權一次。')
+    }
   }
 
   const pendingCount = useMemo(

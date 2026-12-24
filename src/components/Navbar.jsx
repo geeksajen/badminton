@@ -28,6 +28,13 @@ export default function Navbar() {
           </Link>
 
           <Link
+            to="/stars"
+            className="rounded-lg px-2 py-2 text-sm font-medium sm:px-3 text-slate-600 hover:bg-slate-100"
+          >
+            主場球星
+          </Link>
+
+          <Link
             to="/map"
             className="rounded-lg px-2 py-2 text-sm font-medium sm:px-3 text-slate-600 hover:bg-slate-100"
           >

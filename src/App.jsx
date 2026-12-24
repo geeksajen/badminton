@@ -10,6 +10,7 @@ import Admin from './pages/Admin'
 // 地圖套件較大，進到地圖頁才下載，不拖慢首頁。
 const VenueMap = lazy(() => import('./pages/VenueMap'))
 const Quiz = lazy(() => import('./pages/Quiz'))
+const Stars = lazy(() => import('./pages/Stars'))
 const Arsenal = lazy(() => import('./pages/Arsenal'))
 
 export default function App() {
@@ -43,6 +44,21 @@ export default function App() {
               </Suspense>
             }
           />
+          {['/stars', '/stars/:id'].map((path) => (
+            <Route
+              key={path}
+              path={path}
+              element={
+                <Suspense
+                  fallback={
+                    <div className="py-20 text-center text-slate-400">載入球星中…</div>
+                  }
+                >
+                  <Stars />
+                </Suspense>
+              }
+            />
+          ))}
           <Route path="/login" element={<Login />} />
           <Route
             path="/dashboard"

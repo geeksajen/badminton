@@ -3,7 +3,7 @@ import { useGearPhoto } from '../hooks/useGear'
 import { colorPair } from '../utils/gearColors'
 
 // 自己畫的裝備插圖，只依配色上色，不使用品牌官方照片。
-function RacketArt({ color }) {
+export function RacketArt({ color }) {
   const [main, accent] = colorPair(color)
   const clip = useId()
   const head = 'M50 6C74 6 88 26 88 54C88 84 74 112 50 112C26 112 12 84 12 54C12 26 26 6 50 6Z'
