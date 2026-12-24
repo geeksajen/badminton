@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 import { fetchCatalog, fetchPhotos, normalizeGear } from '../utils/gear'
 import { loadGearPhotosHidden, onGearPhotosHiddenChange } from '../utils/gearPhotoSwitch'
+import { scoreQuiz } from '../utils/playstyle'
 import { saveGear } from '../utils/publicArsenal'
 
 export function useCatalog() {
@@ -76,6 +77,7 @@ export function useGear() {
   // profile 讀取失敗時不知道帳號裡原本有什麼，不能寫，以免蓋掉。
   const ready = Boolean(uid) && profile?.id === uid
   const gear = useMemo(() => normalizeGear(ready ? profile.gear : null), [ready, profile])
+  const style = ready ? scoreQuiz(profile.player_card?.answers)?.type : undefined
   const [status, setStatus] = useState('idle') // idle | saving | saved | error
   const latest = useRef(0)
 
@@ -86,14 +88,14 @@ export function useGear() {
       patchProfile(uid, { gear: next })
       setStatus('saving')
       try {
-        await saveGear(uid, next)
+        await saveGear(uid, next, style)
         if (turn === latest.current) setStatus('saved')
       } catch (err) {
         console.error('軍火庫儲存失敗（請確認 firestore.rules 已發佈）', err)
         if (turn === latest.current) setStatus('error')
       }
     },
-    [ready, uid, patchProfile],
+    [ready, uid, style, patchProfile],
   )
 
   return { gear, save, status, ready, loading: profileLoading }

@@ -203,10 +203,12 @@ service cloud.firestore {
       allow get: if true;
       allow create, update: if request.auth != null
         && request.auth.uid == userId
-        && request.resource.data.keys().hasOnly(['name', 'gear', 'updated_at'])
+        && request.resource.data.keys().hasOnly(['name', 'style', 'gear', 'updated_at'])
         && request.resource.data.keys().hasAll(['name', 'gear', 'updated_at'])
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 12
+        // 打法代號（和 src/utils/playstyle.js 的 TYPES 一致），'' 是不顯示
+        && request.resource.data.get('style', '') in ['', 'power', 'net', 'speed', 'wall', 'brain', 'fun']
         && validGear(request.resource.data.gear)
         && request.resource.data.updated_at == request.time;
       allow delete: if isSystemAdmin()

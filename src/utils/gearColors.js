@@ -13,7 +13,7 @@ const WORDS = {
   danube: '#2f7fb5', primrose: '#a9d86e', glass: '#3a3f4a',
 }
 const PHRASES = {
-  'dark navy': '#15233f', 'sky blue': '#79bfea', 'light blue': '#8cc4ec', 'light gray': '#c6cbd3',
+  'black cherry': '#1f2430', 'dark navy': '#15233f', 'sky blue': '#79bfea', 'light blue': '#8cc4ec', 'light gray': '#c6cbd3',
   'dark gray': '#4d5462', 'ash gray': '#a9aeb6', 'dark green': '#14573d', 'deep green': '#0f5a43',
   'dark red': '#8e1c28', 'bright red': '#e5252a', 'midnight purple': '#35245c',
   'mist purple': '#a99bc8', 'lightning yellow': '#ffd91a', 'gray yellow': '#a99f55',

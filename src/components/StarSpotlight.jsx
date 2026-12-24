@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { RacketArt } from './GearArt'
+import { RacketArt } from './GearDrawing'
 import StarPoster from './StarPoster'
 import { BRANDS } from '../utils/gear'
 import { TYPES } from '../utils/playstyle'

@@ -3,8 +3,9 @@
 import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import qrcode from 'qrcode-generator'
-import { RacketArt, ShoeArt } from '../components/GearArt'
+import { RacketArt, ShoeArt } from '../components/GearDrawing'
 import { BRANDS } from './gear'
+import { TYPES } from './playstyle'
 
 const W = 1080
 const H = 1350
@@ -85,8 +86,8 @@ function drawFloor(ctx) {
   ctx.fillRect(0, 1124, W, 6)
 }
 
-// data：{ name, gear, byId, url, isPublic }；沒開公開頁時，QR 碼連到裝備庫
-export async function renderArsenalCard({ name, gear, byId, url, isPublic }) {
+// data：{ name, style, gear, byId, url, isPublic }；style 是打法代號，可留空；沒開公開頁時，QR 碼連到裝備庫
+export async function renderArsenalCard({ name, style, gear, byId, url, isPublic }) {
   const main = gear.rackets.find((r) => r.id === gear.main)
   const others = gear.rackets.filter((r) => r !== main)
   const [mainImg, otherImgs, shoeImgs] = await Promise.all([
@@ -106,8 +107,18 @@ export async function renderArsenalCard({ name, gear, byId, url, isPublic }) {
   ctx.textBaseline = 'alphabetic'
   ctx.fillStyle = '#fff'
   if (name) ctx.fillText(fit(ctx, `${name}的`, W - M * 2, 58, 40, sans(800)), M, 122)
-  ctx.font = `136px ${DISPLAY}, ${SANS}`
-  ctx.fillText(name ? '軍火庫' : '我的軍火庫', M - 6, name ? 262 : 222)
+  const type = TYPES[style]
+  ctx.font = `${!name && type ? 100 : 136}px ${DISPLAY}, ${SANS}`
+  ctx.fillText(name ? '軍火庫' : '我的軍火庫', M - 6, name || type ? 262 : 222)
+  if (type) {
+    ctx.textAlign = 'right'
+    ctx.fillText(fit(ctx, type.motto, 430, 28, 20, sans(600)), W - M, 168)
+    ctx.fillStyle = '#ffd84a'
+    ctx.font = `92px ${DISPLAY}, ${SANS}`
+    ctx.fillText(type.name, W - M, 262)
+    ctx.fillStyle = '#fff'
+    ctx.textAlign = 'left'
+  }
 
   // 場上：左邊是主武器，右邊其他球拍，下面一排球鞋
   const top = 336

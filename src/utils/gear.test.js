@@ -1,10 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import {
   BALANCES, BRANDS, EMPTY_GEAR, FLEXES, MAX_RACKETS, SHOE_FITS,
   addGear, filterCatalog, normalizeGear, removeGear, similarGear, updateGear,
 } from './gear.js'
+import { TYPE_KEYS } from './playstyle.js'
 
 const catalog = JSON.parse(readFileSync(new URL('../../public/gear.json', import.meta.url)))
 
@@ -93,4 +94,15 @@ test('公開軍火庫的名字上限和 firestore.rules 一致', () => {
   const max = read('./publicArsenal.js').match(/NAME_MAX = (\d+)/)[1]
   assert.ok(read('../../firestore.rules').includes(`data.name.size() <= ${max};`) ||
     read('../../firestore.rules').includes(`request.resource.data.name.size() <= ${max}\n`))
+})
+
+test('每件裝備都有連結預覽圖（缺的話執行 npm run previews）', () => {
+  for (const { id } of [...catalog.rackets, ...catalog.shoes]) {
+    assert.ok(existsSync(new URL(`../../public/gear/${id}.jpg`, import.meta.url)), id)
+  }
+})
+
+test('firestore.rules 的打法代號和測驗一致', () => {
+  const rules = readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8')
+  assert.ok(rules.includes(`in ['', '${TYPE_KEYS.join("', '")}']`))
 })

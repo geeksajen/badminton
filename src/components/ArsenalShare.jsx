@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
+import { usePlayerCard } from '../contexts/PlayerCardContext'
+import { TYPES, scoreQuiz } from '../utils/playstyle'
 import {
   NAME_MAX,
   arsenalUrl,
-  loadPublicName,
+  loadMyPublic,
+  publicShareUrl,
   publicUrl,
   publishArsenal,
   unpublishArsenal,
@@ -40,22 +43,29 @@ export default function ArsenalShare({ gear, byId }) {
 }
 
 function SharePanel({ gear, byId }) {
-  const { user, profile } = useAuth()
+  const { user } = useAuth()
+  const { card } = usePlayerCard()
+  const type = scoreQuiz(card?.answers)?.type || ''
   const [name, setName] = useState(() =>
-    [...(profile?.player_card?.name || user.displayName || '')].slice(0, NAME_MAX).join(''),
+    [...(card?.name || user.displayName || '')].slice(0, NAME_MAX).join(''),
   )
-  const [published, setPublished] = useState(null) // null 讀取中；'' 沒公開；其他是公開中的名字
+  const [withStyle, setWithStyle] = useState(true)
+  const [shown, setShown] = useState(undefined) // undefined 讀取中；null 沒公開；{ name, style } 公開中
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState('')
-  const trimmed = name.trim()
+  const wanted = { name: name.trim(), style: withStyle ? type : '' }
+  const changed =
+    shown && (wanted.name !== shown.name || wanted.style !== (shown.style || ''))
 
   useEffect(() => {
     let alive = true
-    loadPublicName(user.uid)
+    loadMyPublic(user.uid)
       .then((current) => {
         if (!alive) return
-        setPublished(current)
-        if (current) setName(current)
+        setShown(current)
+        if (!current) return
+        setName(current.name)
+        if (current.style === '') setWithStyle(false)
       })
       .catch((err) => {
         console.error(err)
@@ -71,7 +81,7 @@ function SharePanel({ gear, byId }) {
     setNote('')
     try {
       await task()
-      setPublished(next)
+      setShown(next)
       setNote(message)
     } catch (err) {
       console.error('公開軍火庫失敗（請確認 firestore.rules 已發佈）', err)
@@ -80,16 +90,18 @@ function SharePanel({ gear, byId }) {
       setBusy(false)
     }
   }
-  const publish = (message) => run(() => publishArsenal(user.uid, trimmed, gear), trimmed, message)
+  const publish = (message) =>
+    run(() => publishArsenal(user.uid, wanted, gear), wanted, message)
 
   return (
     <div className="mt-4 grid gap-6 border-t border-slate-200 pt-4 md:grid-cols-[300px_1fr]">
       <ShareImage
-        name={trimmed}
+        name={wanted.name}
+        style={wanted.style}
         gear={gear}
         byId={byId}
-        url={published ? publicUrl(user.uid) : arsenalUrl()}
-        isPublic={Boolean(published)}
+        url={shown ? publicUrl(user.uid) : arsenalUrl()}
+        isPublic={Boolean(shown)}
       />
       <div>
         <label className="block text-sm font-semibold text-slate-700">
@@ -105,44 +117,52 @@ function SharePanel({ gear, byId }) {
         </label>
         <p className="mt-1.5 text-sm text-slate-600">會印在圖上，也會顯示在公開頁，可以用綽號。</p>
 
-        <label className="mt-6 flex items-start gap-3">
-          <input
-            type="checkbox"
-            checked={Boolean(published)}
-            disabled={busy || published === null || (!published && !trimmed)}
-            onChange={(e) =>
-              e.target.checked
-                ? publish('已公開，有連結的人都看得到。')
-                : run(
-                    () => unpublishArsenal(user.uid),
-                    '',
-                    '已關閉公開頁。剛看過的人最多 10 分鐘後就看不到。',
-                  )
-            }
-            className="mt-0.5 h-5 w-5 shrink-0 accent-brand-700"
+        {type ? (
+          <Check
+            checked={withStyle}
+            onChange={setWithStyle}
+            title={`加上我的打法：${TYPES[type].name}`}
+            hint="印在圖上，也會顯示在公開頁。"
           />
-          <span>
-            <span className="block font-bold text-slate-800">開啟公開頁</span>
-            <span className="mt-0.5 block text-sm text-slate-600">
-              有連結的人不用登入就能看到你的名字、裝備、磅數和用途。之後改裝備會自動更新，隨時可以關閉。
-            </span>
-          </span>
-        </label>
-        {published === '' && !trimmed && (
+        ) : (
+          <p className="mt-5 text-sm text-slate-600">
+            <Link to="/quiz" className="font-semibold text-brand-700 underline underline-offset-4">
+              測出你的打法
+            </Link>
+            ，就能一起放進圖裡。
+          </p>
+        )}
+
+        <Check
+          checked={Boolean(shown)}
+          disabled={busy || shown === undefined || (!shown && !wanted.name)}
+          onChange={(on) =>
+            on
+              ? publish('已公開，有連結的人都看得到。')
+              : run(
+                  () => unpublishArsenal(user.uid),
+                  null,
+                  '已關閉公開頁。剛看過的人最多 10 分鐘後就看不到。',
+                )
+          }
+          title="開啟公開頁"
+          hint="有連結的人不用登入就能看到你的名字、打法、裝備、磅數和用途。之後改裝備會自動更新，隨時可以關閉。"
+        />
+        {shown === null && !wanted.name && (
           <p className="mt-2 text-sm text-slate-600">先填名字，才能開啟公開頁。</p>
         )}
 
-        {published && (
+        {shown && (
           <div className="mt-4 flex flex-wrap items-center gap-3">
-            {trimmed && trimmed !== published && (
-              <button onClick={() => publish('名字已更新。')} disabled={busy} className={mainBtn}>
-                更新名字
+            {changed && wanted.name && (
+              <button onClick={() => publish('公開頁已更新。')} disabled={busy} className={mainBtn}>
+                更新公開頁
               </button>
             )}
             <ShareLink
-              url={publicUrl(user.uid)}
-              title={`${published}的軍火庫`}
-              className={trimmed && trimmed !== published ? subBtn : mainBtn}
+              url={publicShareUrl(user.uid)}
+              title={`${shown.name}的軍火庫`}
+              className={changed ? subBtn : mainBtn}
             >
               分享連結
             </ShareLink>
@@ -150,6 +170,9 @@ function SharePanel({ gear, byId }) {
               看公開頁
             </Link>
           </div>
+        )}
+        {changed && wanted.name && (
+          <p className="mt-2 text-sm text-slate-600">名字或打法有改，按「更新公開頁」才會換掉。</p>
         )}
         {note && (
           <p role="status" className="mt-3 text-sm text-slate-700">
@@ -161,7 +184,25 @@ function SharePanel({ gear, byId }) {
   )
 }
 
-function ShareImage({ name, gear, byId, url, isPublic }) {
+function Check({ checked, disabled, onChange, title, hint }) {
+  return (
+    <label className="mt-5 flex items-start gap-3">
+      <input
+        type="checkbox"
+        checked={checked}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.checked)}
+        className="mt-0.5 h-5 w-5 shrink-0 accent-brand-700"
+      />
+      <span>
+        <span className="block font-bold text-slate-800">{title}</span>
+        <span className="mt-0.5 block text-sm text-slate-600">{hint}</span>
+      </span>
+    </label>
+  )
+}
+
+function ShareImage({ name, style, gear, byId, url, isPublic }) {
   const [image, setImage] = useState(null) // { src, file }
   const [error, setError] = useState('')
 
@@ -171,7 +212,7 @@ function ShareImage({ name, gear, byId, url, isPublic }) {
     const timer = setTimeout(async () => {
       try {
         const { renderArsenalCard } = await import('../utils/arsenalCard')
-        const blob = await renderArsenalCard({ name, gear, byId, url, isPublic })
+        const blob = await renderArsenalCard({ name, style, gear, byId, url, isPublic })
         if (!alive) return
         const file = new File([blob], 'my-badminton-arsenal.png', { type: 'image/png' })
         setImage({ src: URL.createObjectURL(blob), file })
@@ -185,7 +226,7 @@ function ShareImage({ name, gear, byId, url, isPublic }) {
       alive = false
       clearTimeout(timer)
     }
-  }, [name, gear, byId, url, isPublic])
+  }, [name, style, gear, byId, url, isPublic])
 
   useEffect(() => {
     if (!image) return undefined

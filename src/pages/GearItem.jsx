@@ -19,7 +19,7 @@ import {
   titleCase,
 } from '../utils/gear'
 import { colorPair } from '../utils/gearColors'
-import { gearUrl } from '../utils/publicArsenal'
+import { gearShareUrl } from '../utils/publicArsenal'
 
 // 給剛開始挑拍的人看的白話說明。
 const BALANCE_HINTS = {
@@ -187,7 +187,7 @@ function Item({ item, kind, all }) {
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <OwnButton item={item} kind={kind} color={color} />
             <ShareLink
-              url={gearUrl(item.id)}
+              url={gearShareUrl(item.id)}
               title={`${BRANDS[item.brand]} ${item.name}`}
               className="rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50"
             >

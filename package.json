@@ -11,7 +11,8 @@
     "test": "node --test",
     "predeploy": "npm run build",
     "deploy": "gh-pages -d dist --add",
-    "seed": "node scripts/seed.mjs"
+    "seed": "node scripts/seed.mjs",
+    "previews": "node scripts/gear-previews.mjs"
   },
   "dependencies": {
     "firebase": "^10.12.2",
