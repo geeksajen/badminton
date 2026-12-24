@@ -180,8 +180,8 @@ export default function VenueMap() {
 
   return (
     <div>
-      <h1 className="text-xl font-bold text-slate-800">球館地圖</h1>
-      <p className="mt-0.5 text-sm text-slate-500">
+      <h1 className="text-2xl font-bold text-slate-800">球館地圖</h1>
+      <p className="mt-1 text-sm text-slate-500">
         雙北、桃園的運動中心與民營羽球館。標有數字的球館有課程可以報名。
       </p>
 

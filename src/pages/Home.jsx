@@ -312,7 +312,7 @@ export default function Home({ coursesOnly = false }) {
 
       <div className="mb-4 flex items-start justify-between gap-3 sm:items-center">
         <div>
-          <Heading className="text-xl font-bold text-slate-800">
+          <Heading className={(coursesOnly ? 'text-2xl' : 'text-xl') + ' font-bold text-slate-800'}>
             {coursesOnly ? '課程報名' : '近期課程'}
           </Heading>
           <p className="mt-0.5 text-sm text-slate-500">

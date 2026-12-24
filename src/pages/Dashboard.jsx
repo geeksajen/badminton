@@ -174,6 +174,7 @@ export default function Dashboard() {
       {/* 成為教練：申請 / 審核狀態（系統管理員不顯示） */}
       <CoachApplyCard />
 
+      <h2 className="mb-3 mt-8 text-lg font-bold text-slate-800">我報名的課程</h2>
       {!loading && !error && registrations.length > 0 && (
         <div className="mb-5 grid grid-cols-3 gap-3">
           <SummaryChip label="進行中" value={summary.active} tone="slate" />
