@@ -268,13 +268,13 @@ export default function Home({ coursesOnly = false }) {
         <>
           <section className="relative mb-6 overflow-hidden rounded-3xl bg-[#0d5a45] px-6 py-9 text-white sm:px-10 sm:py-14">
             <CourtLines />
-            <div className="relative max-w-lg">
+            <div className="relative max-w-sm">
               <h1 className="font-display text-4xl leading-tight sm:text-5xl">
                 上場前，<br />
                 先來主場。
               </h1>
-              <p className="mt-4 leading-relaxed">
-                找課程、查球館、認識教練，再測出你的打法。打羽球需要的，這裡一次找齊。
+              <p className="mt-4 text-balance leading-relaxed">
+                找課程、查球館、認識教練，再測出你的打法。打羽球需要的，都在這裡。
               </p>
               <div className="mt-6 flex flex-wrap gap-3">
                 <Link
@@ -310,7 +310,7 @@ export default function Home({ coursesOnly = false }) {
         </>
       )}
 
-      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mb-4 flex items-start justify-between gap-3 sm:items-center">
         <div>
           <Heading className="text-xl font-bold text-slate-800">
             {coursesOnly ? '課程報名' : '近期課程'}
@@ -327,7 +327,7 @@ export default function Home({ coursesOnly = false }) {
         </div>
         <button
           onClick={() => loadCourses(true)}
-          className="shrink-0 self-start rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 sm:self-auto"
+          className="shrink-0 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
         >
           重新整理
         </button>
@@ -406,7 +406,7 @@ function CourtLines() {
     <svg
       viewBox="0 0 400 400"
       aria-hidden="true"
-      className="absolute -right-48 top-0 h-full overflow-visible opacity-40 sm:-right-6 sm:opacity-100"
+      className="absolute -right-48 top-0 h-full overflow-visible opacity-20 sm:-right-6 sm:opacity-100"
     >
       <g transform="translate(215 200) rotate(24)" fill="none" stroke="#fff" strokeWidth="4">
         <rect x="-122" y="-268" width="244" height="536" fill="#11694f" />

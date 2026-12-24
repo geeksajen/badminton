@@ -88,7 +88,7 @@ export default function Login() {
         <h1 className="text-center text-2xl font-bold text-slate-800">
           {isRegister ? `加入${SITE_NAME}` : `登入${SITE_NAME}`}
         </h1>
-        <p className="mt-1 text-center text-sm text-slate-500">
+        <p className="mt-1 text-balance text-center text-sm text-slate-500">
           {REASONS[from?.pathname] || '報名課程，保存你的球友卡和軍火庫。'}
         </p>
 

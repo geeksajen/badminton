@@ -5,8 +5,15 @@ import { roleLabel } from '../config'
 import { ADMIN, DASHBOARD, NAV_ITEMS, SITE_NAME } from '../site'
 import Logo from './Logo'
 
+// 沒登入時點「軍火庫」會先到登入頁，這時選單仍標示原本要去的項目。
+function useWanted() {
+  const { pathname, state } = useLocation()
+  return pathname === '/login' ? state?.from?.pathname : null
+}
+
 export default function Navbar() {
   const { user, loading } = useAuth()
+  const wanted = useWanted()
 
   return (
     <header className="sticky top-0 z-20 border-b border-slate-200 bg-white">
@@ -22,7 +29,7 @@ export default function Navbar() {
               to={to}
               className={({ isActive }) =>
                 'flex items-center whitespace-nowrap border-y-[3px] border-t-transparent px-3 text-[15px] font-semibold transition-colors ' +
-                (isActive
+                (isActive || wanted === to
                   ? 'border-b-brand-700 text-brand-700'
                   : 'border-b-transparent text-slate-600 hover:text-slate-900')
               }
@@ -142,6 +149,7 @@ function AccountMenu() {
 
 // 手機版：五個主要功能固定在拇指按得到的地方。
 export function TabBar() {
+  const wanted = useWanted()
   return (
     <nav
       aria-label="主選單"
@@ -153,7 +161,7 @@ export function TabBar() {
           to={to}
           className={({ isActive }) =>
             'flex h-16 flex-col items-center justify-center gap-1 whitespace-nowrap text-xs font-semibold ' +
-            (isActive ? 'text-brand-700' : 'text-slate-500')
+            (isActive || wanted === to ? 'text-brand-700' : 'text-slate-500')
           }
         >
           {icon}
