@@ -37,12 +37,14 @@ async function read() {
   return { off, urls }
 }
 
-// { off, urls: Map(教練編號 → 網址) }
+// { off, urls: Map(教練編號 → 網址) }；讀取失敗時是 null
 export function loadPhotos() {
   if (!promise) {
     promise = read().catch((err) => {
       promise = null // 失敗不要記住，下次可以重試
-      throw err
+      // 每張卡片共用同一次讀取，錯誤只在這裡記一次
+      console.error('讀取頭像連結失敗（請確認 firestore.rules 已發佈）', err)
+      return null
     })
   }
   return promise

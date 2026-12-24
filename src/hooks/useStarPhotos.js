@@ -6,10 +6,7 @@ export function usePhotos() {
   const [photos, setPhotos] = useState(null)
   useEffect(() => {
     let alive = true
-    const load = () =>
-      loadPhotos()
-        .then((next) => alive && setPhotos(next))
-        .catch((err) => console.error('讀取頭像連結失敗（請確認 firestore.rules 已發佈）', err))
+    const load = () => loadPhotos().then((next) => alive && setPhotos(next))
     load()
     const off = onPhotosChange(load)
     return () => {
