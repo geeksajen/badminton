@@ -5,7 +5,7 @@ import { roleLabel } from '../config'
 import { ADMIN, DASHBOARD, NAV_ITEMS, SITE_NAME } from '../site'
 import Logo from './Logo'
 
-// 從選單項目被帶到登入頁時（例如沒登入就按「加入軍火庫」），選單仍標示原本的項目。
+// 從選單項目被帶到登入頁時（例如在軍火庫按「登入」），選單仍標示原本的項目。
 function useWanted() {
   const { pathname, state } = useLocation()
   return pathname === '/login' ? state?.from?.pathname : null

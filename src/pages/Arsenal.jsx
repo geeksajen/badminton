@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useMemo, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import GearArt from '../components/GearArt'
 import { useAuth } from '../contexts/AuthContext'
 import { useCatalog, useGear } from '../hooks/useGear'
@@ -30,23 +30,8 @@ export default function Arsenal() {
   const { catalog, byId, error } = useCatalog()
   const { gear, save, status, ready, loading } = useGear()
   const { user } = useAuth()
-  const navigate = useNavigate()
-  const { pathname, state } = useLocation()
+  const location = useLocation()
   const [selected, setSelected] = useState(null) // { kind, id }
-
-  // 沒登入時按「加入」的那一件，登入回來後補加進去，只補一次。
-  const pending = state?.addGear
-  useEffect(() => {
-    if (!pending || !ready || !catalog) return
-    navigate(pathname, { replace: true, state: null })
-    const item = catalog[pending.kind]?.find((x) => x.id === pending.id)
-    if (item && !gear[pending.kind].some((x) => x.id === item.id)) {
-      save(addGear(gear, pending.kind, item))
-    }
-  }, [pending, ready, catalog, gear, save, navigate, pathname])
-
-  const goLogin = (addGearItem) =>
-    navigate('/login', { state: { from: { pathname, state: { addGear: addGearItem } } } })
 
   if (loading || (!catalog && !error)) {
     return <div className="py-20 text-center text-slate-500">載入中…</div>
@@ -65,21 +50,16 @@ export default function Arsenal() {
         <h1 className="text-2xl font-bold text-slate-800">軍火庫</h1>
         <p className="mt-1 text-sm text-slate-600">
           看到喜歡的裝備，
-          <button
-            onClick={() => goLogin()}
+          <Link
+            to="/login"
+            state={{ from: location }}
             className="font-semibold text-brand-700 underline underline-offset-4"
           >
             登入
-          </button>
+          </Link>
           後就能收進自己的軍火庫。
         </p>
-        <Catalog
-          title="裝備庫"
-          addLabel="登入後加入"
-          catalog={catalog}
-          gear={gear}
-          onAdd={(kind, item) => goLogin({ kind, id: item.id })}
-        />
+        <Catalog title="裝備庫" catalog={catalog} gear={gear} />
       </div>
     )
   }
@@ -313,7 +293,8 @@ function tensionLabel({ tension, weights }) {
 
 const titleCase = (s) => s.toLowerCase().replace(/(^|[\s/])\S/g, (c) => c.toUpperCase())
 
-function Catalog({ title = '從裝備庫挑選', addLabel = '加入', catalog, gear, onAdd, onRemove }) {
+// 沒登入時不傳 onAdd，只能瀏覽，不顯示加入按鈕。
+function Catalog({ title = '從裝備庫挑選', catalog, gear, onAdd, onRemove }) {
   const [kind, setKind] = useState('rackets')
   const [query, setQuery] = useState('')
   const [brand, setBrand] = useState('')
@@ -436,22 +417,26 @@ function Catalog({ title = '從裝備庫挑選', addLabel = '加入', catalog, g
                   <p className="mt-0.5 break-words font-bold leading-snug text-slate-800">
                     {item.name}
                   </p>
-                  <p className="mb-3 mt-1 text-sm leading-snug text-slate-600">
+                  <p className="mt-1 text-sm leading-snug text-slate-600">
                     {specLine(item, kind)}
                   </p>
-                  <button
-                    onClick={() => (has ? onRemove(kind, item.id) : onAdd(kind, item))}
-                    disabled={!has && full}
-                    aria-label={has ? `把 ${item.name} 移出軍火庫` : `${addLabel} ${item.name}`}
-                    className={
-                      'mt-auto w-full rounded-lg border py-2 text-sm font-semibold disabled:opacity-40 ' +
-                      (has
-                        ? 'border-slate-300 text-slate-600 hover:bg-slate-50'
-                        : 'border-brand-700 bg-brand-700 text-white hover:bg-brand-600')
-                    }
-                  >
-                    {has ? '移除' : addLabel}
-                  </button>
+                  {onAdd && (
+                    <div className="mt-auto pt-3">
+                      <button
+                        onClick={() => (has ? onRemove(kind, item.id) : onAdd(kind, item))}
+                        disabled={!has && full}
+                        aria-label={has ? `把 ${item.name} 移出軍火庫` : `把 ${item.name} 加入軍火庫`}
+                        className={
+                          'w-full rounded-lg border py-2 text-sm font-semibold disabled:opacity-40 ' +
+                          (has
+                            ? 'border-slate-300 text-slate-600 hover:bg-slate-50'
+                            : 'border-brand-700 bg-brand-700 text-white hover:bg-brand-600')
+                        }
+                      >
+                        {has ? '移除' : '加入'}
+                      </button>
+                    </div>
+                  )}
                 </div>
               </li>
             )

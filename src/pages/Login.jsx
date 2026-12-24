@@ -61,7 +61,7 @@ export default function Login() {
       } else {
         await login(email.trim(), password)
       }
-      navigate(redirectTo, { replace: true, state: from?.state })
+      navigate(redirectTo, { replace: true })
     } catch (err) {
       setError(friendlyError(err.code))
     } finally {
@@ -74,7 +74,7 @@ export default function Login() {
     setSubmitting(true)
     try {
       await loginWithGoogle()
-      navigate(redirectTo, { replace: true, state: from?.state })
+      navigate(redirectTo, { replace: true })
     } catch (err) {
       setError(friendlyError(err.code))
     } finally {
