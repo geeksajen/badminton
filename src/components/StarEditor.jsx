@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import StarPoster from './StarPoster'
+import { ViewCount } from './StarViews'
 import { useAuth } from '../contexts/AuthContext'
 import { useCatalog } from '../hooks/useGear'
 import { BRANDS, normalizeGear } from '../utils/gear'
@@ -129,6 +130,7 @@ export default function StarEditor() {
       <p className="mt-1 text-sm text-slate-600">
         公開後會出現在「主場球星」。電話和 Email 不會顯示。
       </p>
+      {isPublic && <ViewCount id={uid} className="mt-4 max-w-md border border-slate-200" />}
 
       <div className="mt-4 grid gap-6 md:grid-cols-[17rem_minmax(0,1fr)]">
         <div className="self-start rounded-2xl bg-[#0d5a45] p-5 md:sticky md:top-24">

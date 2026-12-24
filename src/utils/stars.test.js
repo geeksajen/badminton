@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { KITS, LIMITS, REQUEST_KINDS, REQUEST_LIMITS, cityLine, dailyOrder, isPhotoUrl, mergeStars, normalizeListed, normalizeStar, parseIg, parsePhotoList, printSize, splitSkills } from './stars.js'
+import { KITS, LIMITS, REQUEST_KINDS, REQUEST_LIMITS, cityLine, dailyOrder, isPhotoUrl, mergeStars, normalizeListed, normalizeStar, parseIg, parsePhotoList, printSize, splitSkills, summarizeViews, weekNumber } from './stars.js'
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
 
@@ -50,6 +50,15 @@ test('排列順序每天輪替：人數不變，每位都排得到第一排，�
   }
   assert.equal(firstRow.size, 46)
   assert.deepEqual(dailyOrder([], '2027-01-01'), [])
+})
+
+test('瀏覽人數以台灣時間的週一 00:00 換週', () => {
+  const at = (t) => weekNumber(Date.parse(t))
+  assert.equal(at('2026-12-21T00:00+08:00'), at('2026-12-27T23:59+08:00'))
+  assert.equal(at('2026-12-28T00:00+08:00'), at('2026-12-27T23:59+08:00') + 1)
+  const w = 100
+  assert.deepEqual(summarizeViews([{ week: 98, count: 5 }, { week: 100, count: 3 }], w), { now: 3, last: 0, total: 8 })
+  assert.ok(read('../../firestore.rules').includes(`toMillis() + ${(8 + 72) * 3600000}) / ${7 * 86400000}`))
 })
 
 test('公開網頁整理的教練：有來源、編號不重複、沒有聯絡方式、內容不會被截斷', () => {

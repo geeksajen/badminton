@@ -93,6 +93,23 @@ export function dailyOrder(stars, day) {
   return [...rotate(stars.filter((s) => !s.listed)), ...rotate(stars.filter((s) => s.listed))]
 }
 
+// 台灣時間的週次，每週一 00:00 加 1。算法和 firestore.rules 的 weekNow() 一致。
+const WEEK_MS = 7 * 86400000
+export function weekNumber(ms = Date.now()) {
+  // 1970-01-01 是週四，往前補 3 天就是週一；台灣時間固定 +8 小時
+  return Math.floor((ms + 8 * 3600000 + 3 * 86400000) / WEEK_MS)
+}
+
+// 某位教練每週的瀏覽紀錄 [{ week, count }] → 這週、上週、累計
+export function summarizeViews(rows, week) {
+  const of = (w) => rows.find((r) => r.week === w)?.count ?? 0
+  return {
+    now: of(week),
+    last: of(week - 1),
+    total: rows.reduce((n, r) => n + r.count, 0),
+  }
+}
+
 // 整理自公開網頁的教練（public/coaches.json），本人還沒認領。
 // listed 為 true 的頁面一定要標示來源與「尚未認領」。
 export function normalizeListed(data) {

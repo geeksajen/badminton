@@ -5,6 +5,7 @@ import { PhotoField } from '../components/PhotoLinks'
 import StarPoster from '../components/StarPoster'
 import StarRequest from '../components/StarRequest'
 import StarSpotlight, { StarTile } from '../components/StarSpotlight'
+import { ViewCount } from '../components/StarViews'
 import { useAuth } from '../contexts/AuthContext'
 import { useCatalog } from '../hooks/useGear'
 import { setPageTitle } from '../site'
@@ -12,6 +13,7 @@ import { fetchCourses } from '../utils/courses'
 import { isEnded, taipeiNow } from '../utils/schedule'
 import { dailyOrder } from '../utils/stars'
 import { fetchAllStars, hideCoach } from '../utils/starsStore'
+import { countView } from '../utils/starViews'
 import { directionsUrl, fetchVenues } from '../utils/venues'
 
 const CITIES = ['臺北市', '新北市', '桃園市']
@@ -178,7 +180,15 @@ function Invite() {
 }
 
 function Profile({ star, onHidden, venueById, racketById }) {
+  const { user, isSystemAdmin, loading } = useAuth()
   const venue = venueById.get(star.venueId)
+  const isOwner = user?.uid === star.id
+
+  // 教練看自己的頁面、管理員巡頁面都不算瀏覽。
+  useEffect(() => {
+    if (!loading && !isOwner && !isSystemAdmin) countView(star.id)
+  }, [loading, isOwner, isSystemAdmin, star.id])
+
   return (
     <>
       <Link to="/stars" className="font-medium text-white underline underline-offset-4">
@@ -194,6 +204,7 @@ function Profile({ star, onHidden, venueById, racketById }) {
           <ShareButton name={star.name} />
         </StarSpotlight>
       </div>
+      {(isOwner || isSystemAdmin) && <ViewCount id={star.id} className="mt-8 max-w-md" />}
 
       <div className="mt-12 grid gap-10 border-t-2 border-white pt-8 text-white md:grid-cols-2">
         <section>
