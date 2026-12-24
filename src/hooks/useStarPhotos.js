@@ -1,20 +1,14 @@
 import { useEffect, useState } from 'react'
-import { useAuth } from '../contexts/AuthContext'
 import { loadPhotos, onPhotosChange } from '../utils/starPhotos'
 
-// 頭像連結只有系統管理員讀得到，其他人一律拿到空字串（顯示虛擬頭像）。
+// { off, urls }；還沒讀到或讀取失敗時是 null，畫面就顯示虛擬頭像。
 export function usePhotos() {
-  const { isSystemAdmin } = useAuth()
   const [photos, setPhotos] = useState(null)
   useEffect(() => {
-    if (!isSystemAdmin) {
-      setPhotos(null)
-      return undefined
-    }
     let alive = true
     const load = () =>
       loadPhotos()
-        .then((map) => alive && setPhotos(map))
+        .then((next) => alive && setPhotos(next))
         .catch((err) => console.error('讀取頭像連結失敗（請確認 firestore.rules 已發佈）', err))
     load()
     const off = onPhotosChange(load)
@@ -22,10 +16,11 @@ export function usePhotos() {
       alive = false
       off()
     }
-  }, [isSystemAdmin])
-  return isSystemAdmin ? photos : null
+  }, [])
+  return photos
 }
 
 export function usePhotoUrl(id) {
-  return usePhotos()?.get(id) || ''
+  const photos = usePhotos()
+  return (!photos?.off && photos?.urls.get(id)) || ''
 }

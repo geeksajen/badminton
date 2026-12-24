@@ -244,7 +244,7 @@ function Source({ star, onHidden }) {
   const [error, setError] = useState(false)
 
   const hide = async () => {
-    if (!window.confirm(`要下架「${star.name}」的頁面嗎？之後可以在教練後台恢復。`)) return
+    if (!window.confirm(`要下架「${star.name}」的頁面嗎？照片會一起拿掉，頁面之後可以在教練後台恢復。`)) return
     try {
       await hideCoach(star.id)
       onHidden()

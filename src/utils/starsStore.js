@@ -7,9 +7,11 @@ import {
   getDocs,
   serverTimestamp,
   setDoc,
+  writeBatch,
 } from 'firebase/firestore'
 import { db } from '../firebase/config'
 import { clearCache, readCache, writeCache } from './cache'
+import { photosChanged } from './starPhotos'
 import { mergeStars, normalizeListed, normalizeStar } from './stars'
 
 const CACHE_KEY = 'badminton_stars_cache_v1'
@@ -51,8 +53,13 @@ export async function fetchHidden() {
 }
 
 export async function hideCoach(id) {
-  await setDoc(doc(db, 'hidden_stars', id), { hidden_at: serverTimestamp() })
+  // 頁面和照片連結一起拿掉，不會只下架一半。恢復頁面後，照片要重新貼上。
+  const batch = writeBatch(db)
+  batch.set(doc(db, 'hidden_stars', id), { hidden_at: serverTimestamp() })
+  batch.delete(doc(db, 'star_photos', id))
+  await batch.commit()
   clearCache(HIDDEN_KEY)
+  photosChanged()
 }
 
 export async function unhideCoach(id) {

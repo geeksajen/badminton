@@ -203,14 +203,22 @@ service cloud.firestore {
       allow write: if isSystemAdmin();
     }
 
-    // 教練頭像的外部網址。尚未取得本人同意，只有系統管理員能讀寫，訪客看到虛擬頭像。
+    // 教練頭像的外部網址，所有訪客都看得到；總開關關閉時只剩系統管理員讀得到。
     match /star_photos/{coachId} {
-      allow read, delete: if isSystemAdmin();
+      allow read: if isSystemAdmin()
+        || !exists(/databases/$(database)/documents/site_flags/hide_star_photos);
+      allow delete: if isSystemAdmin();
       allow create, update: if isSystemAdmin()
         && request.resource.data.keys().hasOnly(['url'])
         && request.resource.data.url is string
         && request.resource.data.url.size() <= 1500
         && request.resource.data.url.matches('https://.*');
+    }
+
+    // 全站開關。hide_star_photos 文件存在 = 關閉全部教練照片。
+    match /site_flags/{flag} {
+      allow read: if true;
+      allow write: if isSystemAdmin();
     }
 
     // 認領 / 修改 / 下架申請：不用登入就能送出，只有系統管理員讀得到。
