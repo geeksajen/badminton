@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   collection,
   doc,
@@ -32,7 +32,9 @@ export default function Home() {
   const [fromCache, setFromCache] = useState(false)
   const [registeringId, setRegisteringId] = useState(null)
   const [toast, setToast] = useState(null) // { type, msg }
-  const [search, setSearch] = useState('')
+  // 從球館地圖點「前往報名」過來時，用網址的 ?q= 帶入關鍵字。
+  const [searchParams] = useSearchParams()
+  const [search, setSearch] = useState(searchParams.get('q') || '')
   const [onlyAvailable, setOnlyAvailable] = useState(false)
   const [registeredIds, setRegisteredIds] = useState([]) // 我已報名（有效）的 course_id
 

@@ -1,3 +1,4 @@
+import { Suspense, lazy } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import Navbar from './components/Navbar'
 import ProtectedRoute from './components/ProtectedRoute'
@@ -6,6 +7,9 @@ import Login from './pages/Login'
 import Dashboard from './pages/Dashboard'
 import Admin from './pages/Admin'
 
+// 地圖套件較大，進到地圖頁才下載，不拖慢首頁。
+const VenueMap = lazy(() => import('./pages/VenueMap'))
+
 export default function App() {
   return (
     <div className="flex min-h-full flex-col">
@@ -13,6 +17,18 @@ export default function App() {
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6">
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route
+            path="/map"
+            element={
+              <Suspense
+                fallback={
+                  <div className="py-20 text-center text-slate-400">載入地圖中…</div>
+                }
+              >
+                <VenueMap />
+              </Suspense>
+            }
+          />
           <Route path="/login" element={<Login />} />
           <Route
             path="/dashboard"
