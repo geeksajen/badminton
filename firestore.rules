@@ -109,7 +109,27 @@ service cloud.firestore {
           && request.auth.uid == userId
           && request.resource.data.diff(resource.data)
               .affectedKeys().hasOnly(['display_name', 'phone', 'specialty', 'bio', 'updated_at'])
+        )
+        //  - 本人：可存自己的球友卡（打法測驗結果），格式見 validPlayerCard()。
+        || (
+          request.auth != null
+          && request.auth.uid == userId
+          && request.resource.data.diff(resource.data)
+              .affectedKeys().hasOnly(['player_card'])
+          && validPlayerCard(request.resource.data.get('player_card', null))
         );
+
+      // 球友卡只放固定欄位並限制長度，避免塞入大量資料（和 src/utils/cardData.js 一致）。
+      function validPlayerCard(card) {
+        return card is map
+          && card.keys().hasOnly(['answers', 'name', 'level', 'hand', 'venueId'])
+          && card.keys().hasAll(['answers', 'name', 'level', 'hand', 'venueId'])
+          && card.answers is list && card.answers.size() == 8
+          && card.name is string && card.name.size() <= 16
+          && card.level is string && card.level.size() <= 10
+          && card.hand is string && card.hand.size() <= 10
+          && card.venueId is string && card.venueId.size() <= 64;
+      }
 
       allow delete: if false;
     }

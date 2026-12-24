@@ -80,6 +80,11 @@ export function AuthProvider({ children }) {
     loadProfile(auth.currentUser)
   }, [uid, loadProfile])
 
+  // 寫入成功後同步更新畫面上的 profile，不必重讀；登入者已換人就忽略。
+  const patchProfile = useCallback((targetUid, patch) => {
+    setProfile((p) => (p?.id === targetUid ? { ...p, ...patch } : p))
+  }, [])
+
   const refreshProfile = useCallback(() => loadProfile(user), [user, loadProfile])
 
   const isSystemAdmin = useMemo(() => checkSystemAdmin(user), [user])
@@ -119,6 +124,7 @@ export function AuthProvider({ children }) {
     isCoach,
     isStaff,
     refreshProfile,
+    patchProfile,
     register,
     login,
     loginWithGoogle,

@@ -28,7 +28,8 @@ export default function Login() {
   const { login, loginWithGoogle, register } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
-  const redirectTo = location.state?.from?.pathname || '/'
+  const from = location.state?.from
+  const redirectTo = from ? `${from.pathname}${from.search || ''}` : '/'
 
   const [mode, setMode] = useState('login') // 'login' | 'register'
   const [name, setName] = useState('')

@@ -1,8 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import CourseSchedule from '../components/CourseSchedule'
+import { useAuth } from '../contexts/AuthContext'
+import { usePlayerCard } from '../contexts/PlayerCardContext'
+import { NAME_MAX } from '../utils/cardData'
 import { fetchCourses } from '../utils/courses'
-import { THEMES, drawScene, loadCardFont, renderCard } from '../utils/playerCard'
+import { shareUrl, useCardImage } from '../hooks/useCardImage'
+import { THEMES, drawScene, loadCardFont } from '../utils/playerCard'
 import {
   LEVELS,
   QUESTIONS,
@@ -13,44 +17,14 @@ import {
 import { taipeiNow } from '../utils/schedule'
 import { fetchVenues, matchVenue } from '../utils/venues'
 
-// 作答與卡片資料只存在這台裝置，不會上傳。
-const STORAGE_KEY = 'badminton_player_card_v1'
-const EMPTY = { answers: [], name: '', level: '', hand: '', venueId: '' }
-
-function loadSaved() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY))
-    return saved && Array.isArray(saved.answers) ? { ...EMPTY, ...saved } : EMPTY
-  } catch {
-    return EMPTY
-  }
-}
-
-// 分享用網址。openExternalBrowser 讓 LINE 改用手機瀏覽器開啟，才能存圖。
-function shareUrl(type) {
-  const url = new URL('quiz.html', window.location.href.split('#')[0])
-  url.search = ''
-  if (type) url.searchParams.set('pal', type)
-  url.searchParams.set('openExternalBrowser', '1')
-  return url.href
-}
-
 export default function Quiz() {
   // 目前步驟放在網址（?step=1…8、card），手機的返回鍵才會回到上一題。
   const [params, setParams] = useSearchParams()
-  const [data, setData] = useState(loadSaved)
+  const { card, draft, loading, restart, answer } = usePlayerCard()
   const step = params.get('step')
   const palKey = params.get('pal')
   const pal = Object.hasOwn(TYPES, palKey ?? '') ? palKey : null
-  const result = useMemo(() => scoreQuiz(data.answers), [data.answers])
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
-    } catch {
-      // 隱私模式存不了就算了，這次照樣能玩完
-    }
-  }, [data])
+  const result = useMemo(() => scoreQuiz(card?.answers), [card])
 
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -62,55 +36,42 @@ export default function Quiz() {
     setParams(p)
   }
 
-  if (step === 'card' && result) {
-    return (
-      <Result
-        result={result}
-        data={data}
-        pal={pal}
-        onChange={(patch) => setData((d) => ({ ...d, ...patch }))}
-        onRestart={() => {
-          setData((d) => ({ ...d, answers: [] }))
-          go(1)
-        }}
-      />
-    )
+  const start = () => {
+    restart()
+    go(1)
   }
 
-  // 直接打開後面題目的網址時，從第一個還沒答的題目開始。
+  if (step === 'card' && result) {
+    return <Result result={result} card={card} pal={pal} onRestart={start} />
+  }
+  // 還不知道是誰、或帳號裡的卡片還在讀取。
+  if (step && loading) {
+    return <div className="py-20 text-center text-slate-500">載入中…</div>
+  }
+
   const wanted = Number(step)
-  if (step && (wanted >= 1 || step === 'card')) {
-    const firstOpen = data.answers.length + 1
+  // 卡片存進帳號後作答就清空了；這時按返回鍵回到題目，改顯示測驗首頁。
+  const answered = draft.answers.length
+  const finished = Boolean(card) && answered === 0 && wanted > 1
+  // 直接打開後面題目的網址時，從第一個還沒答的題目開始。
+  if (step && !finished && (wanted >= 1 || step === 'card')) {
+    const firstOpen = answered + 1
     const n = Math.min(Math.floor(wanted) || firstOpen, firstOpen, QUESTIONS.length)
     return (
       <Question
         key={n}
         n={n}
-        picked={data.answers[n - 1]}
+        picked={draft.answers[n - 1]}
         onBack={() => go(n > 1 ? n - 1 : null)}
         onPick={(i) => {
-          setData((d) => {
-            const answers = [...d.answers]
-            answers[n - 1] = i
-            return { ...d, answers }
-          })
+          answer(n - 1, i)
           go(n < QUESTIONS.length ? n + 1 : 'card')
         }}
       />
     )
   }
 
-  return (
-    <Intro
-      pal={pal}
-      result={result}
-      onStart={() => {
-        setData((d) => ({ ...d, answers: [] }))
-        go(1)
-      }}
-      onResume={() => go('card')}
-    />
-  )
+  return <Intro pal={pal} result={result} onStart={start} onResume={() => go('card')} />
 }
 
 function Intro({ pal, result, onStart, onResume }) {
@@ -167,7 +128,7 @@ function Intro({ pal, result, onStart, onResume }) {
             onClick={onResume}
             className="mt-3 block w-full rounded-xl px-2 py-2 text-center text-sm font-semibold text-white underline underline-offset-4 sm:w-auto"
           >
-            看我上次的球友卡
+            看我的球友卡
           </button>
         )}
         <p className="mt-4 text-sm text-white/80">免登入，大約 1 分鐘。</p>
@@ -230,15 +191,14 @@ function Question({ n, picked, onPick, onBack }) {
   )
 }
 
-function Result({ result, data, pal, onChange, onRestart }) {
-  const { type, stats } = result
+function Result({ result, card, pal, onRestart }) {
+  const { editCard } = usePlayerCard()
+  const { type } = result
   const info = TYPES[type]
-  const { name, level, hand, venueId } = data
+  const { name, level, hand, venueId } = card
   const [venues, setVenues] = useState([])
   const [courses, setCourses] = useState(null) // null = 還在載入
   const [courseError, setCourseError] = useState(false)
-  const [image, setImage] = useState(null) // { url, file }
-  const [imageError, setImageError] = useState(false)
   const [notice, setNotice] = useState('')
 
   useEffect(() => {
@@ -259,40 +219,7 @@ function Result({ result, data, pal, onChange, onRestart }) {
 
   const venueName = venues.find((v) => v.id === venueId)?.name || ''
 
-  // 欄位一改就重畫；稍等一下，避免每打一個字都重畫。
-  useEffect(() => {
-    let alive = true
-    const timer = setTimeout(() => {
-      renderCard({
-        type,
-        stats,
-        name: name.trim(),
-        level,
-        hand,
-        venue: venueName,
-        url: shareUrl(),
-      })
-        .then((blob) => {
-          if (!alive) return
-          const file = new File([blob], `badminton-card-${type}.png`, { type: 'image/png' })
-          setImage({ url: URL.createObjectURL(blob), file })
-          setImageError(false)
-        })
-        .catch((err) => {
-          console.error(err)
-          if (alive) setImageError(true)
-        })
-    }, 150)
-    return () => {
-      alive = false
-      clearTimeout(timer)
-    }
-  }, [type, stats, name, level, hand, venueName])
-
-  useEffect(() => {
-    if (!image) return undefined
-    return () => URL.revokeObjectURL(image.url)
-  }, [image])
+  const { image, error: imageError } = useCardImage(card, venueName)
 
   const canShare = Boolean(image && navigator.canShare?.({ files: [image.file] }))
 
@@ -384,6 +311,7 @@ function Result({ result, data, pal, onChange, onRestart }) {
           <p role="status" className="mt-2 break-all text-sm text-slate-600">
             {notice}
           </p>
+          <SaveStatus pal={pal} />
         </div>
 
         <div>
@@ -407,15 +335,15 @@ function Result({ result, data, pal, onChange, onRestart }) {
 
           <h2 className="mt-8 text-lg font-bold text-slate-800">把卡片變成你的</h2>
           <p className="mt-1 text-sm text-slate-500">
-            都可以不填。資料只留在這台裝置，不會上傳。
+            都可以不填，改了會馬上更新卡片。
           </p>
           <label className="mt-4 block text-sm font-semibold text-slate-700">
             暱稱
             <input
               value={name}
-              maxLength={16}
+              maxLength={NAME_MAX}
               autoComplete="nickname"
-              onChange={(e) => onChange({ name: e.target.value })}
+              onChange={(e) => editCard({ name: e.target.value })}
               className="mt-1.5 block w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base font-normal outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
             />
           </label>
@@ -423,20 +351,20 @@ function Result({ result, data, pal, onChange, onRestart }) {
             label="程度"
             options={LEVELS}
             value={level}
-            onChange={(v) => onChange({ level: v })}
+            onChange={(v) => editCard({ level: v })}
           />
           <Choices
             label="慣用手"
             options={['右手', '左手']}
             value={hand}
-            onChange={(v) => onChange({ hand: v })}
+            onChange={(v) => editCard({ hand: v })}
           />
           {venues.length > 0 && (
             <label className="mt-4 block text-sm font-semibold text-slate-700">
               常去球館
               <select
                 value={venueId}
-                onChange={(e) => onChange({ venueId: e.target.value })}
+                onChange={(e) => editCard({ venueId: e.target.value })}
                 className="mt-1.5 block w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base font-normal outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
               >
                 <option value="">不顯示</option>
@@ -510,6 +438,91 @@ function Result({ result, data, pal, onChange, onRestart }) {
         )}
       </section>
     </div>
+  )
+}
+
+// 卡片存在哪裡：未登入提供登入，登入後說明已存進帳號；帳號已有另一張時讓使用者選。
+function SaveStatus({ pal }) {
+  const { user } = useAuth()
+  const { accountCard, conflict, status, loading, saveDraft, discardDraft } = usePlayerCard()
+  const search = `?${new URLSearchParams({ ...(pal && { pal }), step: 'card' })}`
+
+  if (loading) return null
+
+  if (!user) {
+    return (
+      <div className="mt-3 rounded-xl border border-slate-200 bg-white p-4">
+        <p className="text-sm leading-relaxed text-slate-700">
+          這張卡目前只在這台裝置。登入後會自動存進你的帳號，換手機也看得到。
+        </p>
+        <Link
+          to="/login"
+          state={{ from: { pathname: '/quiz', search } }}
+          className="mt-3 block rounded-xl border border-brand-700 px-4 py-2.5 text-center text-sm font-bold text-brand-700 transition hover:bg-brand-50"
+        >
+          登入並存進帳號
+        </Link>
+      </div>
+    )
+  }
+
+  if (conflict) {
+    const oldName = TYPES[scoreQuiz(accountCard.answers)?.type]?.name
+    const btn = 'rounded-xl px-3 py-2.5 text-sm font-bold transition disabled:opacity-60 '
+    return (
+      <div className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-4">
+        <p className="text-sm leading-relaxed text-slate-800">
+          你的帳號裡已經有一張{oldName && `「${oldName}」`}球友卡。要換成現在這張嗎？
+        </p>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <button
+            onClick={() => saveDraft({ replace: true })}
+            disabled={status === 'saving'}
+            className={`${btn} bg-brand-700 text-white hover:bg-brand-600`}
+          >
+            換成這張
+          </button>
+          <button
+            onClick={discardDraft}
+            disabled={status === 'saving'}
+            className={`${btn} border border-slate-300 bg-white text-slate-700 hover:bg-slate-50`}
+          >
+            保留原本的
+          </button>
+        </div>
+        {status === 'error' && (
+          <p className="mt-2 text-sm text-rose-700">沒有存成功，請稍後再試。</p>
+        )}
+      </div>
+    )
+  }
+
+  if (status === 'error') {
+    return (
+      <p className="mt-3 rounded-xl bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-800">
+        {accountCard ? '剛剛的修改沒有存進帳號。' : '還沒存進帳號，卡片先留在這台裝置。'}
+        {!accountCard && (
+          <button onClick={() => saveDraft()} className="ml-1 font-bold underline">
+            再試一次
+          </button>
+        )}
+      </p>
+    )
+  }
+  return (
+    <p className="mt-3 text-sm font-semibold text-brand-700">
+      {accountCard ? (
+        <>
+          已存進你的帳號，之後到
+          <Link to="/dashboard" className="mx-1 underline underline-offset-4">
+            個人專區
+          </Link>
+          就看得到。
+        </>
+      ) : (
+        '正在存進你的帳號…'
+      )}
+    </p>
   )
 }
 

@@ -16,6 +16,7 @@ import { fetchCourses } from '../utils/courses'
 import { isEnded, taipeiNow } from '../utils/schedule'
 import CourseSchedule from '../components/CourseSchedule'
 import CoachApplyCard from '../components/CoachApplyCard'
+import PlayerCardPanel from '../components/PlayerCardPanel'
 
 const STATUS_META = {
   pending: { label: '待繳費', cls: 'bg-amber-100 text-amber-700' },
@@ -161,9 +162,11 @@ export default function Dashboard() {
       <div className="mb-5">
         <h1 className="text-2xl font-bold text-slate-800">個人專區</h1>
         <p className="mt-1 text-sm text-slate-500">
-          嗨，{user?.displayName || user?.email}！這裡是你報名的所有課程。
+          嗨，{user?.displayName || user?.email}！這裡有你的球友卡和報名的課程。
         </p>
       </div>
+
+      <PlayerCardPanel />
 
       {/* 成為教練：申請 / 審核狀態（系統管理員不顯示） */}
       <CoachApplyCard />
