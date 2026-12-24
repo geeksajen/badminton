@@ -43,7 +43,9 @@ export function useGearPhoto(id, color) {
     }
   }, [enabled])
   const urls = enabled ? photos?.[id] : null
-  const photo = urls?.[color] || urls?.['']
+  // 有分色照片但缺這個顏色時用插圖，免得選了粉紅卻看到黑色的照片。
+  const missing = color && urls && !urls[color] && Object.keys(urls).length > 1
+  const photo = missing ? undefined : urls?.[color] || urls?.['']
   return photo?.box ? photo : undefined
 }
 

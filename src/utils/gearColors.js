@@ -9,6 +9,8 @@ const WORDS = {
   copper: '#b56a3f', brown: '#7b543a', cream: '#f0e6cf', coral: '#f0705c', sky: '#79bfea',
   mint: '#8fd9bd', wake: '#1c2f5f',
   sapphire: '#2353b8', lava: '#c8381f', jade: '#2aa27c', indigo: '#3a3f9c', emerald: '#12996b',
+  zircon: '#cfd8e6', granite: '#2b3350', ink: '#232a45', salute: '#1f2430', cherry: '#d8452f', apple: '#6fdc4a',
+  danube: '#2f7fb5', primrose: '#a9d86e', glass: '#3a3f4a',
 }
 const PHRASES = {
   'dark navy': '#15233f', 'sky blue': '#79bfea', 'light blue': '#8cc4ec', 'light gray': '#c6cbd3',
