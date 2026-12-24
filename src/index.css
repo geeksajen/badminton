@@ -45,3 +45,15 @@ body {
 .venue-pin--selected {
   outline: 3px solid #0f172a;
 }
+
+/* ── 打法測驗標題字 ──
+   Dela Gothic One（SIL OFL）的子集，只含打法名稱、數值名稱、英數與測驗標題用字。
+   新增打法或改名時要重新產生，否則缺的字會退回系統字型。 */
+@font-face {
+  font-family: 'Dela Gothic One';
+  src: url('./assets/fonts/dela-gothic-subset.woff2') format('woff2');
+  font-display: swap;
+}
+.font-display {
+  font-family: 'Dela Gothic One', 'PingFang TC', 'Noto Sans TC', sans-serif;
+}

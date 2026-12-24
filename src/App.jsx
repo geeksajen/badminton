@@ -9,6 +9,7 @@ import Admin from './pages/Admin'
 
 // 地圖套件較大，進到地圖頁才下載，不拖慢首頁。
 const VenueMap = lazy(() => import('./pages/VenueMap'))
+const Quiz = lazy(() => import('./pages/Quiz'))
 
 export default function App() {
   return (
@@ -26,6 +27,18 @@ export default function App() {
                 }
               >
                 <VenueMap />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/quiz"
+            element={
+              <Suspense
+                fallback={
+                  <div className="py-20 text-center text-slate-400">載入測驗中…</div>
+                }
+              >
+                <Quiz />
               </Suspense>
             }
           />

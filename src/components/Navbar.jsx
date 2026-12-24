@@ -34,6 +34,13 @@ export default function Navbar() {
             球館地圖
           </Link>
 
+          <Link
+            to="/quiz"
+            className="rounded-lg px-2 py-2 text-sm font-medium sm:px-3 text-slate-600 hover:bg-slate-100"
+          >
+            打法測驗
+          </Link>
+
           {user && (
             <Link
               to="/dashboard"
