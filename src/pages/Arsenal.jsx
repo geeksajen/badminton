@@ -1,0 +1,430 @@
+import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import GearArt from '../components/GearArt'
+import { useCatalog, useGear } from '../hooks/useGear'
+import {
+  BALANCES,
+  BRANDS,
+  FLEXES,
+  LBS_MAX,
+  LBS_MIN,
+  MAX_RACKETS,
+  MAX_SHOES,
+  ROLES,
+  addGear,
+  filterCatalog,
+  isFull,
+  removeGear,
+  specLine,
+  updateGear,
+} from '../utils/gear'
+
+const KINDS = { rackets: '球拍', shoes: '球鞋' }
+const PAGE = 24
+const LBS = Array.from({ length: LBS_MAX - LBS_MIN + 1 }, (_, i) => LBS_MIN + i)
+const selectCls =
+  'mt-1.5 block w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base font-normal outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100'
+
+export default function Arsenal() {
+  const { catalog, byId, error } = useCatalog()
+  const { gear, save, status, ready, loading } = useGear()
+  const [selected, setSelected] = useState(null) // { kind, id }
+
+  if (loading || (!catalog && !error)) {
+    return <div className="py-20 text-center text-slate-500">載入中…</div>
+  }
+  if (error || !ready) {
+    return (
+      <div className="rounded-xl bg-rose-50 px-4 py-6 text-center text-sm text-rose-700">
+        目前讀不到軍火庫，請重新整理頁面再試一次。
+      </div>
+    )
+  }
+
+  const entry = selected && gear[selected.kind].find((x) => x.id === selected.id)
+
+  return (
+    <div>
+      <Link to="/dashboard" className="text-sm font-medium text-slate-600 hover:underline">
+        返回個人專區
+      </Link>
+      <div className="mt-2 flex items-end justify-between gap-3">
+        <h1 className="text-2xl font-bold text-slate-800">我的軍火庫</h1>
+        <p role="status" className="text-sm text-slate-500">
+          {status === 'saving' && '儲存中…'}
+          {status === 'saved' && '已儲存'}
+        </p>
+      </div>
+      {status === 'error' && (
+        <div
+          role="alert"
+          className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700"
+        >
+          剛才的修改沒有存進帳號，離開頁面後會不見。
+          <button onClick={() => save(gear)} className="shrink-0 font-bold underline">
+            再存一次
+          </button>
+        </div>
+      )}
+
+      <Wall gear={gear} byId={byId} selected={selected} onSelect={setSelected} />
+      {!entry && gear.rackets.length > 0 && (
+        <p className="mt-2 text-sm text-slate-600">點牆上的裝備，可以設定磅數、配色和主武器。</p>
+      )}
+      {entry && (
+        <Editor
+          key={selected.id}
+          kind={selected.kind}
+          entry={entry}
+          item={byId.get(entry.id)}
+          isMain={gear.main === entry.id}
+          onChange={(patch) => save(updateGear(gear, selected.kind, entry.id, patch))}
+          onMain={() => save({ ...gear, main: entry.id })}
+          onRemove={() => {
+            save(removeGear(gear, selected.kind, entry.id))
+            setSelected(null)
+          }}
+          onClose={() => setSelected(null)}
+        />
+      )}
+
+      <Catalog
+        catalog={catalog}
+        gear={gear}
+        onAdd={(kind, item) => save(addGear(gear, kind, item))}
+        onRemove={(kind, id) => save(removeGear(gear, kind, id))}
+      />
+    </div>
+  )
+}
+
+function Wall({ gear, byId, selected, onSelect }) {
+  const rackets = [...gear.rackets].sort((a, b) => (b.id === gear.main) - (a.id === gear.main))
+  const empty = rackets.length === 0 && gear.shoes.length === 0
+
+  const slot = (kind, x) => {
+    const isMain = kind === 'rackets' && x.id === gear.main
+    const active = selected?.kind === kind && selected.id === x.id
+    const note = [isMain && '主武器', x.lbs > 0 && `${x.lbs} 磅`, x.role].filter(Boolean)
+    return (
+      <li key={x.id}>
+        <button
+          onClick={() => onSelect(active ? null : { kind, id: x.id })}
+          aria-pressed={active}
+          className={
+            'flex h-full w-full flex-col items-center rounded-xl px-1 pb-2 pt-3 text-center text-white transition hover:bg-white/10 ' +
+            (active ? 'bg-white/15 ring-2 ring-amber-300' : '')
+          }
+        >
+          <GearArt
+            kind={kind}
+            color={x.color}
+            className={kind === 'rackets' ? 'h-44 sm:h-52' : 'h-16'}
+          />
+          <span className="mt-2 break-words text-sm font-bold leading-tight">
+            {byId.get(x.id)?.name || '已下架的裝備'}
+          </span>
+          {note.length > 0 && (
+            <span className={'mt-1 text-xs ' + (isMain ? 'text-amber-300' : 'text-slate-300')}>
+              {note.join(' · ')}
+            </span>
+          )}
+        </button>
+      </li>
+    )
+  }
+
+  return (
+    <section aria-label="武器牆" className="arsenal-wall mt-4 rounded-2xl p-3 sm:p-5">
+      {empty ? (
+        <p className="py-14 text-center text-sm text-slate-300">
+          牆上還是空的，從下面的裝備庫挑第一支球拍吧。
+        </p>
+      ) : (
+        <>
+          <ul className="grid grid-cols-3 gap-1 sm:grid-cols-4 md:grid-cols-6">
+            {rackets.map((x) => slot('rackets', x))}
+          </ul>
+          {gear.shoes.length > 0 && (
+            <ul className="mt-3 grid grid-cols-2 gap-1 border-t border-white/15 pt-2 sm:grid-cols-4">
+              {gear.shoes.map((x) => slot('shoes', x))}
+            </ul>
+          )}
+        </>
+      )}
+    </section>
+  )
+}
+
+function Editor({ kind, entry, item, isMain, onChange, onMain, onRemove, onClose }) {
+  const isRacket = kind === 'rackets'
+  return (
+    <section className="mt-3 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-bold text-slate-800">{item?.name || '已下架的裝備'}</h2>
+          {item && (
+            <p className="text-sm text-slate-600">
+              {[BRANDS[item.brand], specLine(item, kind), tensionLabel(item.tension)]
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
+          )}
+        </div>
+        <button
+          onClick={onClose}
+          className="shrink-0 rounded-lg px-2 py-1 text-sm font-medium text-slate-600 hover:bg-slate-100"
+        >
+          收起
+        </button>
+      </div>
+
+      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {item?.colors?.length > 1 && (
+          <Select
+            label="配色"
+            value={entry.color}
+            options={item.colors.map((c) => [c, titleCase(c)])}
+            onChange={(color) => onChange({ color })}
+          />
+        )}
+        {isRacket && item?.weights?.length > 1 && (
+          <Select
+            label="重量"
+            value={entry.weight}
+            options={[['', '未選'], ...item.weights.map((w) => [w, w])]}
+            onChange={(weight) => onChange({ weight })}
+          />
+        )}
+        {isRacket && (
+          <>
+            <Select
+              label="穿線磅數"
+              value={entry.lbs}
+              options={[[0, '未選'], ...LBS.map((n) => [n, `${n} 磅`])]}
+              onChange={(v) => onChange({ lbs: Number(v) })}
+            />
+            <Select
+              label="用途"
+              value={entry.role}
+              options={[['', '未選'], ...ROLES.map((r) => [r, r])]}
+              onChange={(role) => onChange({ role })}
+            />
+          </>
+        )}
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        {isRacket && !isMain && (
+          <button
+            onClick={onMain}
+            className="rounded-xl bg-brand-700 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-600"
+          >
+            設為主武器
+          </button>
+        )}
+        <button
+          onClick={onRemove}
+          className="rounded-xl border border-rose-200 px-4 py-2 text-sm font-semibold text-rose-600 hover:bg-rose-50"
+        >
+          從軍火庫移除
+        </button>
+        {item?.source && (
+          <a
+            href={item.source}
+            target="_blank"
+            rel="noreferrer"
+            className="ml-auto text-sm text-slate-600 underline underline-offset-4"
+          >
+            {item.dealer ? '規格來源（經銷商）' : '規格來源（官網）'}
+          </a>
+        )}
+      </div>
+    </section>
+  )
+}
+
+function Select({ label, value, options, onChange }) {
+  return (
+    <label className="block text-sm font-semibold text-slate-700">
+      {label}
+      <select value={value} onChange={(e) => onChange(e.target.value)} className={selectCls}>
+        {options.map(([v, name]) => (
+          <option key={v} value={v}>
+            {name}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+}
+
+// '20–28' 是建議範圍，'≤32' 是品牌標示的上限。
+const tensionLabel = (t) => t && (t.startsWith('≤') ? `最高 ${t.slice(1)} 磅` : `建議 ${t} 磅`)
+
+const titleCase = (s) => s.toLowerCase().replace(/(^|[\s/])\S/g, (c) => c.toUpperCase())
+
+function Catalog({ catalog, gear, onAdd, onRemove }) {
+  const [kind, setKind] = useState('rackets')
+  const [query, setQuery] = useState('')
+  const [brand, setBrand] = useState('')
+  const [balance, setBalance] = useState('')
+  const [flex, setFlex] = useState('')
+  const [limit, setLimit] = useState(PAGE)
+
+  const all = catalog[kind]
+  const brands = useMemo(
+    () => Object.keys(BRANDS).filter((b) => all.some((x) => x.brand === b)),
+    [all],
+  )
+  const isRacket = kind === 'rackets'
+  const items = useMemo(
+    () => filterCatalog(all, { query, brand, ...(isRacket && { balance, flex }) }),
+    [all, query, brand, balance, flex, isRacket],
+  )
+  const owned = new Set(gear[kind].map((x) => x.id))
+  const full = isFull(gear, kind)
+
+  // 條件一改就從第一頁重新看起。
+  const change = (setter) => (value) => {
+    setter(value)
+    setLimit(PAGE)
+  }
+
+  return (
+    <section className="mt-8">
+      <h2 className="text-lg font-bold text-slate-800">從裝備庫挑選</h2>
+      <div className="mt-3 flex gap-2">
+        {Object.entries(KINDS).map(([k, label]) => (
+          <Chip
+            key={k}
+            active={kind === k}
+            onClick={() => {
+              setKind(k)
+              setBrand('')
+              setLimit(PAGE)
+            }}
+          >
+            {label} {catalog[k].length}
+          </Chip>
+        ))}
+      </div>
+      <input
+        type="search"
+        value={query}
+        onChange={(e) => change(setQuery)(e.target.value)}
+        aria-label={`搜尋${KINDS[kind]}型號`}
+        placeholder={isRacket ? '搜尋型號，例如 100zz' : '搜尋型號，例如 65z'}
+        className="mt-3 block w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+      />
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Chip active={!brand} onClick={() => change(setBrand)('')}>
+          全部品牌
+        </Chip>
+        {brands.map((b) => (
+          <Chip key={b} active={brand === b} onClick={() => change(setBrand)(b)}>
+            {BRANDS[b]}
+          </Chip>
+        ))}
+      </div>
+      {isRacket && (
+        <div className="mt-3 grid grid-cols-2 gap-3 sm:max-w-md">
+          <Select
+            label="平衡"
+            value={balance}
+            options={[['', '不限'], ...Object.entries(BALANCES)]}
+            onChange={change(setBalance)}
+          />
+          <Select
+            label="中桿硬度"
+            value={flex}
+            options={[
+              ['', '不限'],
+              ...Object.entries(FLEXES).filter(([f]) => all.some((x) => x.flex === f)),
+            ]}
+            onChange={change(setFlex)}
+          />
+        </div>
+      )}
+
+      {isRacket && (balance || flex) && (
+        <p className="mt-2 text-sm text-slate-600">還沒查到這項規格的型號不會列出來。</p>
+      )}
+      {full && (
+        <p className="mt-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          {KINDS[kind]}最多放 {isRacket ? MAX_RACKETS : MAX_SHOES} 件，先移除一件才能再加。
+        </p>
+      )}
+      {items.length === 0 ? (
+        <p className="mt-6 text-sm text-slate-600">
+          裝備庫裡還沒有符合的{KINDS[kind]}，換個關鍵字或放寬條件試試。
+        </p>
+      ) : (
+        <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+          {items.slice(0, limit).map((item) => (
+            <li
+              key={item.id}
+              className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3"
+            >
+              <div className="arsenal-wall flex h-20 w-16 shrink-0 items-center justify-center rounded-lg">
+                <GearArt
+                  kind={kind}
+                  color={item.colors?.[0]}
+                  className={isRacket ? 'h-[4.5rem]' : 'w-14'}
+                />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-semibold text-slate-500">{BRANDS[item.brand]}</p>
+                <p className="break-words font-bold leading-snug text-slate-800">{item.name}</p>
+                <p className="text-sm text-slate-600">{specLine(item, kind)}</p>
+              </div>
+              {owned.has(item.id) ? (
+                <button
+                  onClick={() => onRemove(kind, item.id)}
+                  aria-label={`把 ${item.name} 移出軍火庫`}
+                  className="shrink-0 rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50"
+                >
+                  移除
+                </button>
+              ) : (
+                <button
+                  onClick={() => onAdd(kind, item)}
+                  disabled={full}
+                  aria-label={`把 ${item.name} 加入軍火庫`}
+                  className="shrink-0 rounded-lg bg-brand-700 px-3 py-2 text-sm font-semibold text-white hover:bg-brand-600 disabled:opacity-40"
+                >
+                  加入
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {items.length > limit && (
+        <button
+          onClick={() => setLimit(limit + PAGE)}
+          className="mt-4 w-full rounded-xl border border-slate-300 bg-white py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+        >
+          再看 {Math.min(PAGE, items.length - limit)} 件
+        </button>
+      )}
+    </section>
+  )
+}
+
+function Chip({ active, onClick, children }) {
+  return (
+    <button
+      onClick={onClick}
+      aria-pressed={active}
+      className={
+        'rounded-full border px-3.5 py-1.5 text-sm font-semibold transition ' +
+        (active
+          ? 'border-brand-700 bg-brand-700 text-white'
+          : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50')
+      }
+    >
+      {children}
+    </button>
+  )
+}

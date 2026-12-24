@@ -1,0 +1,58 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import {
+  BALANCES, BRANDS, EMPTY_GEAR, FLEXES, MAX_RACKETS, SHOE_FITS,
+  addGear, filterCatalog, normalizeGear, removeGear, updateGear,
+} from './gear.js'
+
+const catalog = JSON.parse(readFileSync(new URL('../../public/gear.json', import.meta.url)))
+
+test('裝備庫每筆格式一致、編號不重複、都有來源', () => {
+  const items = [...catalog.rackets, ...catalog.shoes]
+  assert.equal(new Set(items.map((x) => x.id)).size, items.length)
+  for (const x of items) {
+    assert.match(x.id, /^[a-z0-9-]{1,64}$/, x.id)
+    assert.ok(BRANDS[x.brand], x.id)
+    assert.ok(x.name, x.id)
+    assert.match(x.source, /^https:\/\//, x.id)
+  }
+  for (const r of catalog.rackets) {
+    assert.ok(!r.balance || BALANCES[r.balance], r.id)
+    assert.ok(!r.flex || FLEXES[r.flex], r.id)
+    for (const w of r.weights || []) assert.match(w, /^([2-8]U|[2-5]F)$/, r.id)
+    for (const g of r.grips || []) assert.match(g, /^G[4-6]$/, r.id)
+    if (r.tension) assert.match(r.tension, /^(≤)?\d{2}(–\d{2})?$/, r.id)
+  }
+  for (const s of catalog.shoes) for (const f of s.fits || []) assert.ok(SHOE_FITS[f], s.id)
+})
+
+test('不同寫法都搜尋得到同一支球拍', () => {
+  for (const query of ['100zz', 'AX 100ZZ', 'astrox100zz', '天斧 100zz', 'yonex 100ZZ']) {
+    const ids = filterCatalog(catalog.rackets, { query }).map((x) => x.id)
+    assert.ok(ids.includes('yonex-astrox-100zz'), query)
+  }
+})
+
+test('第一支球拍自動成為主武器，移除後換下一支', () => {
+  const [a, b] = catalog.rackets
+  let gear = addGear(addGear(EMPTY_GEAR, 'rackets', a), 'rackets', b)
+  assert.equal(gear.main, a.id)
+  gear = addGear(gear, 'rackets', a) // 重複加入不會多一支
+  assert.equal(gear.rackets.length, 2)
+  gear = removeGear(gear, 'rackets', a.id)
+  assert.equal(gear.main, b.id)
+  assert.equal(removeGear(gear, 'rackets', b.id).main, '')
+})
+
+test('只接受選單裡的值，數量不超過上限', () => {
+  const [a] = catalog.rackets
+  const gear = addGear(EMPTY_GEAR, 'rackets', a)
+  const bad = updateGear(gear, 'rackets', a.id, { lbs: 99, role: '亂填', extra: 1 })
+  assert.equal(bad.rackets[0].lbs, 0)
+  assert.equal(bad.rackets[0].role, '')
+  assert.ok(!('extra' in bad.rackets[0]))
+  const many = Array.from({ length: 30 }, (_, i) => ({ id: `r${i}` }))
+  assert.equal(normalizeGear({ rackets: many }).rackets.length, MAX_RACKETS)
+  assert.deepEqual(normalizeGear(null), EMPTY_GEAR)
+})

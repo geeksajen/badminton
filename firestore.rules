@@ -117,6 +117,14 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data)
               .affectedKeys().hasOnly(['player_card'])
           && validPlayerCard(request.resource.data.get('player_card', null))
+        )
+        //  - 本人：可存自己的軍火庫（從裝備庫挑的球拍與球鞋），格式見 validGear()。
+        || (
+          request.auth != null
+          && request.auth.uid == userId
+          && request.resource.data.diff(resource.data)
+              .affectedKeys().hasOnly(['gear'])
+          && validGear(request.resource.data.get('gear', null))
         );
 
       // 球友卡只放固定欄位並限制長度，避免塞入大量資料（和 src/utils/cardData.js 一致）。
@@ -129,6 +137,16 @@ service cloud.firestore {
           && card.level is string && card.level.size() <= 10
           && card.hand is string && card.hand.size() <= 10
           && card.venueId is string && card.venueId.size() <= 64;
+      }
+
+      // 軍火庫只放固定欄位並限制件數（和 src/utils/gear.js 一致）。
+      function validGear(gear) {
+        return gear is map
+          && gear.keys().hasOnly(['rackets', 'shoes', 'main'])
+          && gear.keys().hasAll(['rackets', 'shoes', 'main'])
+          && gear.rackets is list && gear.rackets.size() <= 12
+          && gear.shoes is list && gear.shoes.size() <= 8
+          && gear.main is string && gear.main.size() <= 64;
       }
 
       allow delete: if false;

@@ -16,6 +16,7 @@ import { fetchCourses } from '../utils/courses'
 import { isEnded, taipeiNow } from '../utils/schedule'
 import CourseSchedule from '../components/CourseSchedule'
 import CoachApplyCard from '../components/CoachApplyCard'
+import ArsenalPanel from '../components/ArsenalPanel'
 import PlayerCardPanel from '../components/PlayerCardPanel'
 
 const STATUS_META = {
@@ -162,11 +163,12 @@ export default function Dashboard() {
       <div className="mb-5">
         <h1 className="text-2xl font-bold text-slate-800">個人專區</h1>
         <p className="mt-1 text-sm text-slate-500">
-          嗨，{user?.displayName || user?.email}！這裡有你的球友卡和報名的課程。
+          嗨，{user?.displayName || user?.email}！這裡有你的球友卡、軍火庫和報名的課程。
         </p>
       </div>
 
       <PlayerCardPanel />
+      <ArsenalPanel />
 
       {/* 成為教練：申請 / 審核狀態（系統管理員不顯示） */}
       <CoachApplyCard />
