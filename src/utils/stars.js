@@ -82,11 +82,15 @@ export function printSize(name, width = 196, max = 66) {
   return Math.min(max, width / Math.max(units, 1))
 }
 
-// 每天輪一位站上最前面，大家都有機會。day 是 'YYYY-MM-DD'。
-export function starOfDay(stars, day) {
-  if (stars.length === 0) return null
+// 每天往後輪 4 位（電腦版一排的人數），大家都有機會排在第一排。day 是 'YYYY-MM-DD'。
+// 本人公開的教練固定在前面，兩群各自輪替。
+export function dailyOrder(stars, day) {
   const n = Math.floor(Date.parse(day) / 86400000)
-  return stars[n % stars.length]
+  const rotate = (list) => {
+    const start = list.length ? (n * 4) % list.length : 0
+    return [...list.slice(start), ...list.slice(0, start)]
+  }
+  return [...rotate(stars.filter((s) => !s.listed)), ...rotate(stars.filter((s) => s.listed))]
 }
 
 // 整理自公開網頁的教練（public/coaches.json），本人還沒認領。
@@ -109,14 +113,6 @@ export function normalizeListed(data) {
 export function mergeStars(published, listed, hiddenIds) {
   const hidden = new Set(hiddenIds)
   return [...published, ...listed.filter((s) => !hidden.has(s.id))]
-}
-
-// 輪流站上最前面的人選：有本人公開的就只輪他們，否則輪戰績較完整的。
-export function leadPool(stars) {
-  const own = stars.filter((s) => !s.listed)
-  if (own.length > 0) return own
-  const strong = stars.filter((s) => s.honors.length >= 2)
-  return strong.length > 0 ? strong : stars
 }
 
 export const REQUEST_KINDS = {

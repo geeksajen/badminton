@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { KITS, LIMITS, REQUEST_KINDS, REQUEST_LIMITS, cityLine, isPhotoUrl, leadPool, mergeStars, normalizeListed, normalizeStar, parseIg, parsePhotoList, printSize, splitSkills, starOfDay } from './stars.js'
+import { KITS, LIMITS, REQUEST_KINDS, REQUEST_LIMITS, cityLine, dailyOrder, isPhotoUrl, mergeStars, normalizeListed, normalizeStar, parseIg, parsePhotoList, printSize, splitSkills } from './stars.js'
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
 
@@ -37,11 +37,19 @@ test('名字越長字越小，不會超出海報', () => {
   assert.ok(printSize('Eason') > printSize('歐陽小明明'))
 })
 
-test('每天輪一位，每位都輪得到', () => {
-  const stars = [{ id: 'a' }, { id: 'b' }, { id: 'c' }]
-  const ids = ['2027-01-01', '2027-01-02', '2027-01-03'].map((d) => starOfDay(stars, d).id)
-  assert.equal(new Set(ids).size, 3)
-  assert.equal(starOfDay([], '2027-01-01'), null)
+test('排列順序每天輪替：人數不變，每位都排得到第一排，本人公開的在前面', () => {
+  const listed = Array.from({ length: 46 }, (_, i) => ({ id: `c${i}`, listed: true }))
+  const own = { id: 'u1' }
+  const firstRow = new Set()
+  for (let i = 0; i < 46; i++) {
+    const day = new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10)
+    const order = dailyOrder([...listed, own], day)
+    assert.equal(order[0], own)
+    assert.equal(new Set(order).size, 47)
+    order.slice(1, 5).forEach((s) => firstRow.add(s.id))
+  }
+  assert.equal(firstRow.size, 46)
+  assert.deepEqual(dailyOrder([], '2027-01-01'), [])
 })
 
 test('公開網頁整理的教練：有來源、編號不重複、沒有聯絡方式、內容不會被截斷', () => {
@@ -91,15 +99,12 @@ test('教練資料檔裡沒有頭像連結', () => {
   assert.doesNotMatch(read('../../public/coaches.json'), /\.(jpe?g|png|webp)|photo|avatar/i)
 })
 
-test('下架的不顯示；有本人公開的就優先站上最前面', () => {
+test('下架的不顯示；本人公開的排前面', () => {
   const own = { ...normalizeStar({ name: '甲' }), id: 'u1' }
   const a = normalizeListed({ id: 'c001', name: '乙', honors: ['x', 'y'] })
   const b = normalizeListed({ id: 'c002', name: '丙' })
   const ids = (list) => list.map((s) => s.id)
   assert.deepEqual(ids(mergeStars([own], [a, b], ['c001'])), ['u1', 'c002'])
-  assert.deepEqual(ids(leadPool([own, a, b])), ['u1'])
-  assert.deepEqual(ids(leadPool([a, b])), ['c001'])
-  assert.deepEqual(ids(leadPool([b])), ['c002'])
 })
 
 test('firestore.rules 的上限和前端一致', () => {
