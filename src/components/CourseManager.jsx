@@ -8,6 +8,7 @@ import {
   updateDoc,
 } from 'firebase/firestore'
 import { db } from '../firebase/config'
+import { useAuth } from '../contexts/AuthContext'
 import { COURSES_CACHE_KEY, clearCache } from '../utils/cache'
 
 const EMPTY_FORM = {
@@ -17,9 +18,12 @@ const EMPTY_FORM = {
   time: '',
   price: '',
   max_capacity: '',
+  payment_info: '',
 }
 
 export default function CourseManager() {
+  const { user, profile, isSystemAdmin } = useAuth()
+  const uid = user?.uid
   const [courses, setCourses] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -36,6 +40,8 @@ export default function CourseManager() {
       const snap = await getDocs(collection(db, 'courses'))
       const list = snap.docs
         .map((d) => ({ id: d.id, ...d.data() }))
+        // 教練只看得到自己的課程；系統管理員看全部。
+        .filter((c) => isSystemAdmin || c.owner_uid === uid)
         .sort((a, b) => (a.title || '').localeCompare(b.title || '', 'zh-Hant'))
       setCourses(list)
     } catch (err) {
@@ -44,7 +50,7 @@ export default function CourseManager() {
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [isSystemAdmin, uid])
 
   useEffect(() => {
     loadCourses()
@@ -68,6 +74,7 @@ export default function CourseManager() {
       time: course.time ?? '',
       price: String(course.price ?? ''),
       max_capacity: String(course.max_capacity ?? ''),
+      payment_info: course.payment_info ?? '',
     })
     // 捲到表單方便編輯
     if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -94,13 +101,16 @@ export default function CourseManager() {
         return setFormError(`名額上限不可小於目前已報名人數（${taken} 人）。`)
     }
 
+    // 教練欄位留空時，自動帶入自己的顯示名稱。
+    const myName = profile?.display_name || user.displayName || user.email || ''
     const payload = {
       title,
-      coach: form.coach.trim(),
+      coach: form.coach.trim() || (editingId ? '' : myName),
       location: form.location.trim(),
       time: form.time.trim(),
       price,
       max_capacity: maxCap,
+      payment_info: form.payment_info.trim(),
     }
 
     setSaving(true)
@@ -112,6 +122,8 @@ export default function CourseManager() {
         await addDoc(collection(db, 'courses'), {
           ...payload,
           current_registrations: 0,
+          owner_uid: uid,
+          owner_name: myName,
         })
       }
       clearCache(COURSES_CACHE_KEY) // 讓自己的首頁下次抓到最新課程
@@ -119,7 +131,7 @@ export default function CourseManager() {
       await loadCourses()
     } catch (err) {
       console.error(err)
-      setFormError('儲存失敗，請確認你在管理員白名單內，且 Firestore 規則已更新。')
+      setFormError('儲存失敗，請確認這是你自己的課程，且 Firestore 規則已更新。')
     } finally {
       setSaving(false)
     }
@@ -216,6 +228,19 @@ export default function CourseManager() {
               className={inputCls}
             />
           </Field>
+          <div className="sm:col-span-2">
+            <Field label="繳費資訊（報名後顯示在學員的個人專區）">
+              <textarea
+                value={form.payment_info}
+                onChange={(e) => setField('payment_info', e.target.value)}
+                rows={2}
+                placeholder={
+                  '例：台新銀行(812) 1234-5678-901234 戶名：林教練\n轉帳後請至個人專區按「通知已匯款」'
+                }
+                className={inputCls}
+              />
+            </Field>
+          </div>
         </div>
 
         {formError && (
@@ -268,7 +293,16 @@ export default function CourseManager() {
                 className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
               >
                 <div className="min-w-0">
-                  <div className="font-bold text-slate-800">{c.title}</div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-bold text-slate-800">{c.title}</span>
+                    {isSystemAdmin && (
+                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-500">
+                        {c.owner_uid === uid
+                          ? '我的課程'
+                          : c.owner_name || '未指定擁有者'}
+                      </span>
+                    )}
+                  </div>
                   <div className="mt-0.5 text-xs text-slate-500">
                     {[c.coach, c.time, c.location].filter(Boolean).join(' · ') ||
                       '—'}

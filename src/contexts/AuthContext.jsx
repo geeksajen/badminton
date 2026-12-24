@@ -26,7 +26,11 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true)
   // profile = Firestore users/{uid} 文件（存放 coach_status 等角色資訊）
   const [profile, setProfile] = useState(null)
-  const [profileLoading, setProfileLoading] = useState(true)
+  // 已完成 profile 載入的 uid。用它推算 profileLoading，才不會在「剛登入、
+  // profile 還沒讀到」的瞬間誤判成一般使用者，把教練踢出後台。
+  const [loadedUid, setLoadedUid] = useState(null)
+  const uid = user?.uid ?? null
+  const profileLoading = loading || loadedUid !== uid
 
   // 只在掛載時訂閱一次 Firebase 的登入狀態，依賴陣列為空，避免無窮迴圈。
   useEffect(() => {
@@ -42,10 +46,9 @@ export function AuthProvider({ children }) {
   const loadProfile = useCallback(async (u) => {
     if (!u) {
       setProfile(null)
-      setProfileLoading(false)
+      setLoadedUid(null)
       return
     }
-    setProfileLoading(true)
     try {
       const ref = doc(db, 'users', u.uid)
       const snap = await getDoc(ref)
@@ -67,14 +70,15 @@ export function AuthProvider({ children }) {
       console.error('載入使用者身分失敗（請確認 firestore.rules 已發佈）', err)
       setProfile(null)
     } finally {
-      setProfileLoading(false)
+      setLoadedUid(u.uid)
     }
   }, [])
 
-  // 依賴 user?.uid：登入者變動時才重抓 profile，不會無窮迴圈。
+  // 只依賴 uid：登入者變動時才重抓 profile，不會無窮迴圈。
+  // （註冊時會因補上姓名再次 setUser；若依賴 user 會重複建立文件而被規則拒絕。）
   useEffect(() => {
-    loadProfile(user)
-  }, [user, loadProfile])
+    loadProfile(auth.currentUser)
+  }, [uid, loadProfile])
 
   const refreshProfile = useCallback(() => loadProfile(user), [user, loadProfile])
 

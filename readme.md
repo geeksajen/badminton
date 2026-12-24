@@ -25,17 +25,19 @@
 # Firestore 資料庫結構設計
 1. **`users`（使用者身分表）集合**：
    - 文件 ID：Firebase Auth 的 `uid`。
-   - 欄位：email (string), display_name (string), coach_status (string，可選：'none' 一般使用者、'pending' 待審核、'approved' 已核准教練、'rejected' 申請未通過、'suspended' 已停權), apply_reason (string，申請理由), applied_at (timestamp), reviewed_at (timestamp), review_note (string，管理員備註), created_at (timestamp)。
+   - 欄位：email (string), display_name (string), coach_status (string，可選：'none' 一般使用者、'pending' 待審核、'approved' 已核准教練、'rejected' 申請未通過、'suspended' 已停權), apply_reason (string，申請理由), applied_at (timestamp), reviewed_at (timestamp), review_note (string，管理員備註), phone / specialty / bio (string，教練個人資料), created_at (timestamp)。
    - 登入時 AuthContext 自動建立（初始 coach_status='none'）。學員只能在 none↔pending 之間切換，無法自行升級為 approved（只有系統管理員能核准）。
 
 2. **`courses`（課程主表）集合**：
    - 文件 ID：自動生成（例如：`course_001`）
-   - 欄位：title (string), coach (string), location (string), time (string), price (number), max_capacity (number), current_registrations (number)。
+   - 欄位：title (string), coach (string), location (string), time (string), price (number), max_capacity (number), current_registrations (number), payment_info (string，匯款資訊), owner_uid (string，建立課程的教練 uid), owner_name (string)。
+   - 教練只能編輯 / 刪除 `owner_uid` 是自己的課程；沒有 `owner_uid` 的舊課程只有系統管理員能管理。
+   - `current_registrations` 只能和報名紀錄在同一筆交易裡一起 +1 / -1，且不可超過 `max_capacity`（規則強制檢查）。
    - 教練 / 系統管理員在後台網頁直接 CRUD，或用 seed 腳本初始化。
 
 3. **`registrations`（報名紀錄表）集合**：
    - 文件 ID：格式固定為 `userId_courseId`（例如：`user123_course001`）。這樣一來，前端只要直接查詢該 ID 的文件是否存在（只需 1 次讀取），就能判斷該用戶是否報名過這堂課，不需撈取整張表。
-   - 欄位：registration_id (string), user_id (string), user_name (string), user_email (string), course_id (string), course_title (string), status (string，可選：'pending' 待繳費、'confirmed' 已確認、'cancelled' 已取消), payment_notified (boolean，學員是否已按「通知已匯款」), created_at (timestamp)。
+   - 欄位：registration_id (string), user_id (string), user_name (string), user_email (string), course_id (string), course_title (string), course_owner_uid (string，課程擁有者，讓教練只查得到自己課程的報名), status (string，可選：'pending' 待繳費、'confirmed' 已確認、'cancelled' 已取消), payment_notified (boolean，學員是否已按「通知已匯款」), created_at (timestamp)。
    - 取消報名是把 status 改成 `cancelled`（保留紀錄、不刪除）；之後可再次報名，系統會把同一份文件重新啟用回 `pending`。
    - Firestore 規則確保學員只能改自己的報名（status 只能改為 pending/cancelled），無法自行設為 confirmed（只有教練/管理員能核准）。
 

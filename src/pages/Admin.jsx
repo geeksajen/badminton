@@ -1,9 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Navigate } from 'react-router-dom'
-import { collection, doc, getDocs, updateDoc } from 'firebase/firestore'
+import {
+  collection,
+  doc,
+  getDocs,
+  query,
+  updateDoc,
+  where,
+} from 'firebase/firestore'
 import { db } from '../firebase/config'
 import { useAuth } from '../contexts/AuthContext'
 import CourseManager from '../components/CourseManager'
+import CoachProfile from '../components/CoachProfile'
 import CoachReview from '../components/CoachReview'
 
 const STATUS_META = {
@@ -19,6 +27,13 @@ const FILTERS = [
   { key: 'cancelled', label: '已取消' },
   { key: 'all', label: '全部' },
 ]
+
+const TAB_META = {
+  regs: { title: '報名管理', desc: '確認學員繳費狀態、掌握各課程報名概況。' },
+  courses: { title: '課程管理', desc: '新增、編輯或刪除你自己的課程，學員首頁即時同步。' },
+  profile: { title: '個人資料', desc: '維護你的顯示名稱、聯絡方式與專長介紹。' },
+  review: { title: '教練審核', desc: '審核教練申請，可核准、拒絕或停權。（僅系統管理員）' },
+}
 
 function fmtDate(ts) {
   if (!ts?.seconds) return '—'
@@ -66,24 +81,44 @@ function exportCsv(rows) {
   URL.revokeObjectURL(url)
 }
 
+// 舊的報名紀錄沒有 course_owner_uid，教練會查不到。
+// 系統管理員載入報名時順手補上（補過就不會再寫入）。
+async function backfillOwners(regs) {
+  const missing = regs.filter((r) => r.course_owner_uid === undefined)
+  if (missing.length === 0) return
+  const snap = await getDocs(collection(db, 'courses'))
+  const owners = new Map(snap.docs.map((d) => [d.id, d.data().owner_uid]))
+  for (const r of missing) {
+    const owner = owners.get(r.course_id)
+    if (!owner) continue
+    await updateDoc(doc(db, 'registrations', r.id), { course_owner_uid: owner })
+  }
+}
+
 export default function Admin() {
-  const { loading: authLoading, profileLoading, isStaff, isSystemAdmin } = useAuth()
+  const { user, loading: authLoading, profileLoading, isStaff, isSystemAdmin } = useAuth()
+  const uid = user?.uid
   const [regs, setRegs] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [busyId, setBusyId] = useState(null)
   const [filter, setFilter] = useState('active')
   const [search, setSearch] = useState('')
-  const [tab, setTab] = useState('regs') // 'regs' | 'courses' | 'review'
+  const [tab, setTab] = useState('regs') // 'regs' | 'courses' | 'profile' | 'review'
 
-  // 教練一次撈出全部報名紀錄（教練 / 系統管理員專用，受 Firestore Rules isStaff() 保護）。
+  // 教練只撈自己課程的報名；系統管理員撈全部（Firestore Rules 也會把關）。
   // 過濾掉系統初始化用的 _bootstrap 文件。依賴 isStaff，身分變動才重抓。
   const loadAll = useCallback(async () => {
     if (!isStaff) return
     setLoading(true)
     setError('')
     try {
-      const snap = await getDocs(collection(db, 'registrations'))
+      const regsRef = collection(db, 'registrations')
+      const snap = await getDocs(
+        isSystemAdmin
+          ? regsRef
+          : query(regsRef, where('course_owner_uid', '==', uid)),
+      )
       const list = snap.docs
         .map((d) => ({ id: d.id, ...d.data() }))
         .filter((r) => r.user_id !== '__system__' && r.id !== '_bootstrap')
@@ -91,13 +126,16 @@ export default function Admin() {
           (a, b) => (b.created_at?.seconds ?? 0) - (a.created_at?.seconds ?? 0),
         )
       setRegs(list)
+      if (isSystemAdmin) {
+        backfillOwners(list).catch((err) => console.error('補上課程擁有者失敗', err))
+      }
     } catch (err) {
       console.error(err)
       setError('載入報名資料失敗，請確認你是教練 / 系統管理員，且 Firestore 規則已更新。')
     } finally {
       setLoading(false)
     }
-  }, [isStaff])
+  }, [isStaff, isSystemAdmin, uid])
 
   useEffect(() => {
     loadAll()
@@ -166,41 +204,40 @@ export default function Admin() {
           🧑‍🏫 教練後台
         </div>
         <h1 className="mt-2 text-2xl font-bold text-slate-800">
-          {tab === 'regs' ? '報名管理' : tab === 'courses' ? '課程管理' : '教練審核'}
+          {TAB_META[tab].title}
         </h1>
         <p className="mt-1 text-sm text-slate-500">
-          {tab === 'regs'
-            ? '確認學員繳費狀態、掌握各課程報名概況。'
-            : tab === 'courses'
-              ? '新增、編輯或刪除課程，學員首頁即時同步。'
-              : '審核教練申請，可核准、拒絕或停權。（僅系統管理員）'}
+          {TAB_META[tab].desc}
         </p>
       </div>
 
       {/* 分頁切換（教練審核僅系統管理員可見） */}
       <div className="mb-5 inline-flex rounded-xl bg-slate-100 p-1">
         {[
-          { key: 'regs', label: '報名管理' },
-          { key: 'courses', label: '課程管理' },
-          ...(isSystemAdmin ? [{ key: 'review', label: '教練審核' }] : []),
-        ].map((t) => (
+          'regs',
+          'courses',
+          'profile',
+          ...(isSystemAdmin ? ['review'] : []),
+        ].map((key) => (
           <button
-            key={t.key}
-            onClick={() => setTab(t.key)}
+            key={key}
+            onClick={() => setTab(key)}
             className={
-              'rounded-lg px-4 py-1.5 text-sm font-semibold transition ' +
-              (tab === t.key
+              'rounded-lg px-3 py-1.5 text-sm font-semibold transition sm:px-4 ' +
+              (tab === key
                 ? 'bg-white text-slate-800 shadow-sm'
                 : 'text-slate-500 hover:text-slate-700')
             }
           >
-            {t.label}
+            {TAB_META[key].title}
           </button>
         ))}
       </div>
 
       {tab === 'courses' ? (
         <CourseManager />
+      ) : tab === 'profile' ? (
+        <CoachProfile />
       ) : tab === 'review' ? (
         <CoachReview />
       ) : (

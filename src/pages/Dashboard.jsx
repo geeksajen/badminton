@@ -3,6 +3,7 @@ import {
   collection,
   doc,
   getDocs,
+  increment,
   query,
   runTransaction,
   updateDoc,
@@ -11,6 +12,7 @@ import {
 import { db } from '../firebase/config'
 import { useAuth } from '../contexts/AuthContext'
 import { COURSES_CACHE_KEY, clearCache, myRegsCacheKey } from '../utils/cache'
+import { fetchCourses } from '../utils/courses'
 import CoachApplyCard from '../components/CoachApplyCard'
 
 const STATUS_META = {
@@ -25,6 +27,7 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [busyId, setBusyId] = useState(null)
+  const [coursesById, setCoursesById] = useState({}) // 用來顯示時間、學費與匯款資訊
 
   // 查詢「我的」報名紀錄：用 where(user_id == 我) 一次撈出，client 端排序，
   // 避免需要建立 Firestore 複合索引。依賴 user.uid，登入者變動才重抓，不會無窮迴圈。
@@ -53,6 +56,19 @@ export default function Dashboard() {
   useEffect(() => {
     loadMyRegistrations()
   }, [loadMyRegistrations])
+
+  // 課程資料沿用首頁的 1 小時暫存，只在掛載時讀一次。
+  useEffect(() => {
+    let ignore = false
+    fetchCourses()
+      .then(({ list }) => {
+        if (!ignore) setCoursesById(Object.fromEntries(list.map((c) => [c.id, c])))
+      })
+      .catch((err) => console.error(err)) // 失敗不擋畫面，只是看不到課程細節
+    return () => {
+      ignore = true
+    }
+  }, [])
 
   const handleNotifyPaid = async (reg) => {
     setBusyId(reg.id)
@@ -95,9 +111,9 @@ export default function Dashboard() {
 
         if (courseSnap.exists()) {
           const current = courseSnap.data().current_registrations ?? 0
-          tx.update(courseRef, {
-            current_registrations: Math.max(0, current - 1),
-          })
+          if (current > 0) {
+            tx.update(courseRef, { current_registrations: increment(-1) })
+          }
         }
       })
 
@@ -173,6 +189,10 @@ export default function Dashboard() {
             const isCancelled = reg.status === 'cancelled'
             const isConfirmed = reg.status === 'confirmed'
             const busy = busyId === reg.id
+            const course = coursesById[reg.course_id]
+            const courseInfo = course
+              ? [course.time, course.location].filter(Boolean).join(' · ')
+              : ''
             return (
               <div
                 key={reg.id}
@@ -183,6 +203,9 @@ export default function Dashboard() {
                     <h3 className="text-lg font-bold text-slate-800">
                       {reg.course_title}
                     </h3>
+                    {courseInfo && (
+                      <p className="mt-0.5 text-sm text-slate-500">{courseInfo}</p>
+                    )}
                     <p className="mt-0.5 text-xs text-slate-400">
                       報名人：{reg.user_name}
                     </p>
@@ -203,6 +226,10 @@ export default function Dashboard() {
                     )}
                   </div>
                 </div>
+
+                {reg.status === 'pending' && (
+                  <PaymentInfo course={course} notified={reg.payment_notified} />
+                )}
 
                 {!isCancelled && (
                   <div className="mt-4 flex flex-wrap gap-2">
@@ -228,6 +255,28 @@ export default function Dashboard() {
             )
           })}
         </div>
+      )}
+    </div>
+  )
+}
+
+// 待繳費時顯示應繳學費與教練提供的匯款資訊。
+function PaymentInfo({ course, notified }) {
+  return (
+    <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+        <span className="font-semibold text-amber-800">應繳學費</span>
+        <span className="text-base font-bold text-amber-800">
+          {course ? `NT$ ${Number(course.price ?? 0).toLocaleString()}` : '請洽教練'}
+        </span>
+      </div>
+      <p className="mt-1.5 whitespace-pre-wrap break-words text-xs leading-relaxed text-amber-700">
+        {course?.payment_info || '教練尚未提供匯款資訊，請直接與教練聯繫。'}
+      </p>
+      {!notified && (
+        <p className="mt-1.5 text-xs text-amber-600">
+          匯款完成後請按「通知已匯款」，教練確認收款後即完成報名。
+        </p>
       )}
     </div>
   )

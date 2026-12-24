@@ -4,6 +4,7 @@ import {
   collection,
   doc,
   getDocs,
+  increment,
   query,
   runTransaction,
   serverTimestamp,
@@ -18,6 +19,7 @@ import {
   readCache,
   writeCache,
 } from '../utils/cache'
+import { fetchCourses } from '../utils/courses'
 import CourseCard from '../components/CourseCard'
 
 export default function Home() {
@@ -40,22 +42,10 @@ export default function Home() {
     setLoading(true)
     setError('')
 
-    if (!forceRefresh) {
-      const cached = readCache(COURSES_CACHE_KEY)
-      if (cached) {
-        setCourses(cached)
-        setFromCache(true)
-        setLoading(false)
-        return
-      }
-    }
-
     try {
-      const snapshot = await getDocs(collection(db, 'courses'))
-      const list = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }))
+      const { list, fromCache: cached } = await fetchCourses(forceRefresh)
       setCourses(list)
-      setFromCache(false)
-      writeCache(COURSES_CACHE_KEY, list)
+      setFromCache(cached)
     } catch (err) {
       console.error(err)
       setError('載入課程失敗，請確認網路或 Firebase 設定。')
@@ -179,6 +169,7 @@ export default function Home() {
           tx.update(regRef, {
             status: 'pending',
             payment_notified: false,
+            course_owner_uid: data.owner_uid || '',
             created_at: serverTimestamp(),
           })
         } else {
@@ -189,13 +180,16 @@ export default function Home() {
             user_email: user.email,
             course_id: course.id,
             course_title: data.title || course.title || '',
+            // 讓教練只查得到自己課程的報名（Firestore 規則會核對）。
+            course_owner_uid: data.owner_uid || '',
             status: 'pending',
             payment_notified: false,
             created_at: serverTimestamp(),
           })
         }
 
-        tx.update(courseRef, { current_registrations: current + 1 })
+        // 用 increment 而非寫死數字：多人同時報名時，規則才不會誤判人數不符。
+        tx.update(courseRef, { current_registrations: increment(1) })
       })
 
       // 報名成功：本地更新名額與「已報名」清單 + 清掉暫存（下次進首頁會抓到最新數字）。
@@ -226,6 +220,11 @@ export default function Home() {
         loadCourses(true)
       } else if (err.message === 'COURSE_NOT_FOUND') {
         showToast('error', '找不到這堂課程，可能已被移除。')
+      } else if (err.code === 'permission-denied') {
+        // 規則擋下：多半是同一瞬間被別人搶走最後名額，重抓最新名額。
+        console.error(err)
+        showToast('error', '報名未成功，名額可能剛好額滿，已更新最新名額。')
+        loadCourses(true)
       } else {
         console.error(err)
         showToast('error', '報名失敗，請稍後再試。')
@@ -323,7 +322,7 @@ export default function Home() {
         </div>
       ) : courses.length === 0 ? (
         <div className="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-12 text-center text-slate-500">
-          目前還沒有課程。教練可至 Firebase 後台的 <code>courses</code> 集合新增課程。
+          目前還沒有課程。教練可至「教練後台 → 課程管理」新增課程。
         </div>
       ) : visibleCourses.length === 0 ? (
         <div className="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-12 text-center text-slate-500">

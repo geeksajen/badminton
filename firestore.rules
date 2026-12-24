@@ -30,6 +30,51 @@ service cloud.firestore {
       return isSystemAdmin() || isCoach();
     }
 
+    // ── 名額一致性 ──────────────────────────────────────────────
+    // 「報名紀錄」與「課程的已報名人數」必須在同一筆交易裡一起變動，
+    // 兩邊的規則互相檢查，任何一邊單獨寫入都會被拒絕：
+    //   報名 / 重新報名 → 人數剛好 +1，且不可超過名額上限
+    //   取消報名       → 人數剛好 -1（人數已是 0 或課程已刪除時則不動）
+    function coursePath(courseId) {
+      return /databases/$(database)/documents/courses/$(courseId);
+    }
+    function myRegPath(courseId) {
+      return /databases/$(database)/documents/registrations/$(request.auth.uid + '_' + courseId);
+    }
+    function seats(course) {
+      return course.data.get('current_registrations', 0);
+    }
+    function isActive(status) {
+      return status in ['pending', 'confirmed'];
+    }
+
+    // 這筆交易替該課程佔用了一個名額（給 registrations 規則用）。
+    function takesSeat(courseId) {
+      return exists(coursePath(courseId))
+        && existsAfter(coursePath(courseId))
+        && seats(getAfter(coursePath(courseId))) == seats(get(coursePath(courseId))) + 1
+        && seats(getAfter(coursePath(courseId))) <= getAfter(coursePath(courseId)).data.max_capacity;
+    }
+
+    // 這筆交易替該課程釋出了一個名額（給 registrations 規則用）。
+    function releasesSeat(courseId) {
+      return !exists(coursePath(courseId))
+        || seats(get(coursePath(courseId))) <= 0
+        || seats(getAfter(coursePath(courseId))) == seats(get(coursePath(courseId))) - 1;
+    }
+
+    // 本人在這堂課的報名，於這筆交易「之前」是否有效。
+    function hadActiveReg(courseId) {
+      return exists(myRegPath(courseId))
+        && isActive(get(myRegPath(courseId)).data.status);
+    }
+
+    // 報名紀錄上的 course_owner_uid 必須和課程真正的擁有者一致。
+    function ownerMatches(reg) {
+      return reg.get('course_owner_uid', '')
+        == get(coursePath(reg.course_id)).data.get('owner_uid', '');
+    }
+
     // ── 使用者 / 角色表 ─────────────────────────────────────────
     // 每位登入者一份 users/{uid}，存放角色與教練申請狀態。
     match /users/{userId} {
@@ -57,6 +102,13 @@ service cloud.firestore {
           && request.resource.data.coach_status in ['none', 'pending']
           && request.resource.data.diff(resource.data)
               .affectedKeys().hasOnly(['coach_status', 'apply_reason', 'applied_at'])
+        )
+        //  - 本人：可維護自己的個人資料，但碰不到 coach_status 等身分欄位。
+        || (
+          request.auth != null
+          && request.auth.uid == userId
+          && request.resource.data.diff(resource.data)
+              .affectedKeys().hasOnly(['display_name', 'phone', 'specialty', 'bio', 'updated_at'])
         );
 
       allow delete: if false;
@@ -67,59 +119,122 @@ service cloud.firestore {
     match /courses/{courseId} {
       allow read: if true;
 
-      // 教練 / 系統管理員可在「教練後台」新增 / 刪除課程。新課程已報名人數必須從 0 開始。
-      allow create: if isStaff()
-        && request.resource.data.current_registrations == 0;
-      allow delete: if isStaff();
+      // 新增：教練只能建立「自己名下」的課程；已報名人數必須從 0 開始。
+      allow create: if request.resource.data.current_registrations == 0
+        && (isSystemAdmin()
+          || (isCoach() && request.resource.data.owner_uid == request.auth.uid));
+
+      // 刪除：教練只能刪自己的課程；系統管理員可刪全部。
+      allow delete: if isSystemAdmin()
+        || (isCoach() && resource.data.get('owner_uid', '') == request.auth.uid);
 
       // 更新：
-      //  - 一般登入會員：報名 / 取消時只能 +1 / -1 更動 current_registrations，其他欄位都不準動。
-      //    （把這個「便宜」的條件放在 OR 前面，一般報名流程就會短路、不會多打 isCoach 的讀取。）
-      //  - staff：可編輯課程任何欄位（名稱、教練、時間、學費、名額上限…）。
+      //  - 登入會員報名 / 取消：只能動 current_registrations，而且必須和本人的
+      //    報名紀錄在同一筆交易裡一起變動（見上方「名額一致性」）。
+      //  - 教練：只能編輯自己的課程，不可改擁有者或已報名人數，
+      //    名額上限也不可低於已報名人數。
+      //  - 系統管理員：可編輯全部課程。
       allow update: if (
           request.auth != null
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['current_registrations'])
           && request.resource.data.current_registrations is int
           && request.resource.data.current_registrations >= 0
-        ) || isStaff();
+          && existsAfter(myRegPath(courseId))
+          && (
+            (
+              request.resource.data.current_registrations == seats(resource) + 1
+              && request.resource.data.current_registrations <= resource.data.max_capacity
+              && !hadActiveReg(courseId)
+              && getAfter(myRegPath(courseId)).data.status == 'pending'
+            ) || (
+              request.resource.data.current_registrations == seats(resource) - 1
+              && hadActiveReg(courseId)
+              && getAfter(myRegPath(courseId)).data.status == 'cancelled'
+            )
+          )
+        ) || isSystemAdmin() || (
+          isCoach()
+          && resource.data.get('owner_uid', '') == request.auth.uid
+          && !request.resource.data.diff(resource.data).affectedKeys()
+              .hasAny(['owner_uid', 'current_registrations'])
+          && request.resource.data.max_capacity >= seats(resource)
+        );
     }
 
     // ── 報名紀錄表 ──────────────────────────────────────────────
     // 文件 ID 固定為 {uid}_{courseId}。
     match /registrations/{regId} {
-      // get：讀單一文件（含 transaction 裡確認「是否已報名」時讀不存在的文件）
-      // → 先用 document ID 判斷本人（便宜、resource 為 null 時也安全），否則才看是不是 staff。
-      allow get: if (request.auth != null && regId.matches(request.auth.uid + '_.*'))
-        || isStaff();
+      // 教練只能管「自己課程」的報名（用報名紀錄上的 course_owner_uid 判斷）。
+      function ownsCourse() {
+        return isCoach()
+          && resource.data.get('course_owner_uid', '') == request.auth.uid;
+      }
 
-      // list：學員看自己的（Dashboard，先短路）；staff 看全部（教練後台）。
+      // get：讀單一文件（含 transaction 裡確認「是否已報名」時讀不存在的文件）
+      // → 先用 document ID 判斷本人（便宜、resource 為 null 時也安全）。
+      allow get: if (request.auth != null && regId.matches(request.auth.uid + '_.*'))
+        || isSystemAdmin()
+        || ownsCourse();
+
+      // list：學員看自己的；教練看自己課程的；系統管理員看全部。
+      // 前端查詢必須帶上對應的 where 條件，否則會被拒絕。
       allow list: if (request.auth != null && resource.data.user_id == request.auth.uid)
-        || isStaff();
+        || isSystemAdmin()
+        || (isCoach() && resource.data.course_owner_uid == request.auth.uid);
 
       // 建立時：必須是登入者本人，文件 ID 要等於 {自己的uid}_{course_id}，
-      // 且只能以「待繳費、未通知匯款」的初始狀態建立 —
-      // 防止學員一開始就把自己設成 confirmed 跳過繳費確認。
+      // 只能以「待繳費、未通知匯款」的初始狀態建立，且要同時佔用一個名額。
       allow create: if request.auth != null
         && request.resource.data.user_id == request.auth.uid
         && regId == request.auth.uid + '_' + request.resource.data.course_id
         && request.resource.data.status == 'pending'
-        && request.resource.data.payment_notified == false;
+        && request.resource.data.payment_notified == false
+        && takesSeat(request.resource.data.course_id)
+        && ownerMatches(request.resource.data);
 
       // 更新時：
-      //  - 學員（先短路，避免多打讀取）：只能改自己的報名，user_id / course_id 不可竄改；
-      //    狀態只能改成 pending（重新報名）或 cancelled（取消），
-      //    ★ 不能自行設成 confirmed ★ —— 「已確認」只有 staff 能設。
-      //  - staff：可改任何報名的狀態（確認收款 / 退回），但不能改 user_id。
+      //  - 學員只能做三件事，且★ 不能自行設成 confirmed ★：
+      //      1) 待繳費時切換「通知已匯款」
+      //      2) 取消有效的報名（同時釋出名額）
+      //      3) 重新啟用已取消的報名（同時佔用名額）
+      //  - 教練（自己的課程）/ 系統管理員：只能在 待繳費 ↔ 已確認 之間切換。
+      //  - 系統管理員：可替舊資料補上 course_owner_uid。
       allow update: if (
           request.auth != null
           && resource.data.user_id == request.auth.uid
-          && request.resource.data.user_id == request.auth.uid
-          && request.resource.data.course_id == resource.data.course_id
-          && request.resource.data.status in ['pending', 'cancelled']
+          && (
+            (
+              changed().hasOnly(['payment_notified'])
+              && resource.data.status == 'pending'
+              && request.resource.data.payment_notified is bool
+            ) || (
+              changed().hasOnly(['status', 'payment_notified'])
+              && isActive(resource.data.status)
+              && request.resource.data.status == 'cancelled'
+              && releasesSeat(resource.data.course_id)
+            ) || (
+              changed().hasOnly(['status', 'payment_notified', 'created_at', 'course_owner_uid'])
+              && resource.data.status == 'cancelled'
+              && request.resource.data.status == 'pending'
+              && request.resource.data.payment_notified == false
+              && takesSeat(resource.data.course_id)
+              && ownerMatches(request.resource.data)
+            )
+          )
         ) || (
-          isStaff()
-          && request.resource.data.user_id == resource.data.user_id
+          (isSystemAdmin() || ownsCourse())
+          && changed().hasOnly(['status'])
+          && isActive(resource.data.status)
+          && isActive(request.resource.data.status)
+        ) || (
+          isSystemAdmin()
+          && changed().hasOnly(['course_owner_uid'])
+          && ownerMatches(request.resource.data)
         );
+
+      function changed() {
+        return request.resource.data.diff(resource.data).affectedKeys();
+      }
 
       // 不開放前端刪除（保留紀錄，取消是把 status 改成 cancelled）。
       allow delete: if false;

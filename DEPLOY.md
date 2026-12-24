@@ -96,34 +96,8 @@ npm run seed
 ### 1-6 貼上安全規則（很重要！）
 這一步確保「只有登入的人能報名，而且只能改自己的資料」。
 1. 回到 **Firestore Database**，點上方分頁 **「規則 Rules」**。
-2. 把整個內容**全部刪掉**，改貼上專案裡 **`firestore.rules`** 檔案的全部內容
-   （或直接複製下面這段）：
-   ```
-   rules_version = '2';
-   service cloud.firestore {
-     match /databases/{database}/documents {
-       match /courses/{courseId} {
-         allow read: if true;
-         allow create, delete: if false;
-         allow update: if request.auth != null
-           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['current_registrations'])
-           && request.resource.data.current_registrations is int
-           && request.resource.data.current_registrations >= 0;
-       }
-       match /registrations/{regId} {
-         allow read: if request.auth != null
-           && resource.data.user_id == request.auth.uid;
-         allow create: if request.auth != null
-           && request.resource.data.user_id == request.auth.uid
-           && regId == request.auth.uid + '_' + request.resource.data.course_id;
-         allow update: if request.auth != null
-           && resource.data.user_id == request.auth.uid
-           && request.resource.data.user_id == request.auth.uid;
-         allow delete: if false;
-       }
-     }
-   }
-   ```
+2. 把整個內容**全部刪掉**，改貼上專案裡 **[`firestore.rules`](./firestore.rules)** 檔案的全部內容
+   （規則只以這個檔案為準；日後檔案有更新，也要重做一次這個步驟）。
 3. 按 **「發布 Publish」**。
 
 ---
