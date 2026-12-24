@@ -12,6 +12,7 @@ import { db } from '../firebase/config'
 import { useAuth } from '../contexts/AuthContext'
 import CourseManager from '../components/CourseManager'
 import CoachProfile from '../components/CoachProfile'
+import StarRequests from '../components/StarRequests'
 import StarEditor from '../components/StarEditor'
 import CoachReview from '../components/CoachReview'
 
@@ -34,6 +35,7 @@ const TAB_META = {
   courses: { title: '課程管理', desc: '新增、編輯或刪除你自己的課程，學員首頁即時同步。' },
   profile: { title: '個人資料', desc: '維護你的顯示名稱、聯絡方式與專長介紹。' },
   review: { title: '教練審核', desc: '審核教練申請，可核准、拒絕或停權。（僅系統管理員）' },
+  stars: { title: '球星頁申請', desc: '處理教練的認領、修改與下架申請。（僅系統管理員）' },
 }
 
 function fmtDate(ts) {
@@ -219,7 +221,7 @@ export default function Admin() {
           'regs',
           'courses',
           'profile',
-          ...(isSystemAdmin ? ['review'] : []),
+          ...(isSystemAdmin ? ['review', 'stars'] : []),
         ].map((key) => (
           <button
             key={key}
@@ -245,6 +247,8 @@ export default function Admin() {
         </>
       ) : tab === 'review' ? (
         <CoachReview />
+      ) : tab === 'stars' ? (
+        <StarRequests />
       ) : (
         <>
       {/* 統計卡片 */}

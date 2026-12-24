@@ -7,6 +7,7 @@ import { cityLine } from '../utils/stars'
 
 // 站在場中央的教練。列表頁最上方、教練個人頁和編輯預覽共用。
 export default function StarSpotlight({ star, venue, racket, headingLevel: Heading = 'h2', children }) {
+  const place = venue?.name || star.place
   const facts = [
     star.cert && ['證照', star.cert],
     star.years > 0 && ['教學', `${star.years} 年`],
@@ -19,7 +20,7 @@ export default function StarSpotlight({ star, venue, racket, headingLevel: Headi
         <Jersey
           key={star.id}
           name={star.name}
-          city={cityLine(venue)}
+          city={cityLine(venue, star.city)}
           kit={star.kit}
           className="star-enter relative mx-auto block w-full max-w-[25rem]"
         />
@@ -31,12 +32,12 @@ export default function StarSpotlight({ star, venue, racket, headingLevel: Headi
         )}
         <Heading className="mt-1 break-words text-4xl font-black leading-tight sm:text-5xl">
           {star.name}
-          {star.sample && (
-            <span className="ml-3 inline-block rounded bg-white px-2 py-0.5 align-middle text-sm font-bold text-slate-900">
-              範例
-            </span>
-          )}
         </Heading>
+        {star.listed && (
+          <p className="mt-3 rounded-lg bg-white px-3 py-2 text-sm font-medium text-slate-800">
+            資料整理自公開網頁，尚未由本人認領。
+          </p>
+        )}
         {star.motto && <p className="mt-2 text-lg font-medium sm:text-xl">「{star.motto}」</p>}
 
         {star.honors.length > 0 && (
@@ -49,12 +50,12 @@ export default function StarSpotlight({ star, venue, racket, headingLevel: Headi
           </ul>
         )}
 
-        {(venue || racket) && (
+        {(place || racket) && (
           <div className="mt-5 flex items-center gap-5">
-            {venue && (
+            {place && (
               <div className="min-w-0 flex-1">
-                <p className="text-sm text-emerald-100">主場</p>
-                <p className="text-lg font-bold leading-snug">{venue.name}</p>
+                <p className="text-sm text-emerald-100">{star.listed ? '教學地點' : '主場'}</p>
+                <p className="text-lg font-bold leading-snug">{place}</p>
               </div>
             )}
             {racket && (
@@ -90,6 +91,7 @@ export default function StarSpotlight({ star, venue, racket, headingLevel: Headi
 }
 
 export function StarTile({ star, venue }) {
+  const place = venue?.name || star.place
   return (
     <Link
       to={`/stars/${star.id}`}
@@ -97,16 +99,15 @@ export function StarTile({ star, venue }) {
     >
       <Jersey
         name={star.name}
-        city={cityLine(venue)}
+        city={cityLine(venue, star.city)}
         kit={star.kit}
         className="mx-auto block w-full max-w-[15rem] transition-transform duration-200 group-hover:-translate-y-1.5 motion-reduce:transition-none"
       />
       <span className="mt-3 block text-lg font-bold leading-tight">
         {star.name}
-        {star.sample && <span className="ml-1.5 text-sm font-medium">（範例）</span>}
       </span>
       {star.style && <span className="block text-[#ffd02e]">{TYPES[star.style].name}</span>}
-      {venue && <span className="mt-0.5 block text-sm text-emerald-100">{venue.name}</span>}
+      {place && <span className="mt-0.5 block text-sm text-emerald-100">{place}</span>}
     </Link>
   )
 }

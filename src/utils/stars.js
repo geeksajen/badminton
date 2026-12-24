@@ -29,8 +29,8 @@ export const KITS = {
 const CITY_EN = { 臺北市: 'TAIPEI', 新北市: 'NEW TAIPEI', 桃園市: 'TAOYUAN' }
 
 // 球衣背後、名字下面那行；沒選主場就印 TAIWAN。
-export function cityLine(venue) {
-  return CITY_EN[venue?.city] || 'TAIWAN'
+export function cityLine(venue, city) {
+  return CITY_EN[venue?.city || city] || 'TAIWAN'
 }
 
 const text = (value, max) => (typeof value === 'string' ? value.trim().slice(0, max) : '')
@@ -77,51 +77,37 @@ export function starOfDay(stars, day) {
   return stars[n % stars.length]
 }
 
-// 還沒有教練公開時用的版面範例，不是真人。
-export const SAMPLE_STARS = [
-  {
-    id: 'sample-1',
-    kit: 'red',
-    name: '王小明',
-    style: 'power',
-    motto: '後場這塊地，是我的',
-    cert: '中華羽協 A 級教練',
-    years: 12,
-    honors: ['全國排名賽 男雙冠軍', '全國團體錦標賽 冠軍', '帶隊拿下全國國小盃冠軍'],
-    skills: ['殺球', '雙打輪轉', '步法'],
-    bio: '從國小校隊打到甲組，退役後專心教球。最喜歡看學生第一次把球殺進底線的表情。',
-    venueId: 'gov-9627',
-    racket: 'yonex-astrox-100zz',
-    racketColor: 'KURENAI',
-  },
-  {
-    id: 'sample-2',
-    kit: 'blue',
-    name: '林大方',
-    style: 'net',
-    motto: '網前一公分，決定這一分',
-    cert: '中華羽協 B 級教練',
-    years: 8,
-    honors: ['全大運 混雙第二', '市長盃 女雙冠軍'],
-    skills: ['網前小球', '封網', '接發球'],
-    bio: '擅長把複雜的手腕動作拆成三步，零基礎也學得會。',
-    venueId: 'gov-17888',
-    racket: 'lining-axforce-cannon',
-    racketColor: 'DARK FOREST GREEN',
-  },
-  {
-    id: 'sample-3',
-    kit: 'yellow',
-    name: '陳阿亮',
-    style: 'speed',
-    motto: '球還沒落地，就追得到',
-    cert: '中華羽協 C 級教練',
-    years: 5,
-    honors: ['全國分級賽 男單第三', '縣市長盃 男單冠軍'],
-    skills: ['單打', '步法', '體能'],
-    bio: '帶過很多坐辦公室的學生，知道怎麼讓你跑得動又不受傷。',
-    venueId: 'gov-24207',
-    racket: 'yonex-arcsaber-11-pro',
-    racketColor: 'GRAYISH PEARL',
-  },
-].map((s) => ({ ...normalizeStar(s), id: s.id, sample: true }))
+// 整理自公開網頁的教練（public/coaches.json），本人還沒認領。
+// listed 為 true 的頁面一定要標示來源與「尚未認領」。
+export function normalizeListed(data) {
+  return {
+    ...normalizeStar(data),
+    id: text(data.id, 20),
+    city: text(data.city, 10),
+    place: text(data.place, 40),
+    source: text(data.source, 300),
+    sourceName: text(data.sourceName, 60),
+    listed: true,
+  }
+}
+
+// 自己公開的教練排前面；管理員下架的不顯示。
+export function mergeStars(published, listed, hiddenIds) {
+  const hidden = new Set(hiddenIds)
+  return [...published, ...listed.filter((s) => !hidden.has(s.id))]
+}
+
+// 輪流站上最前面的人選：有本人公開的就只輪他們，否則輪戰績較完整的。
+export function leadPool(stars) {
+  const own = stars.filter((s) => !s.listed)
+  if (own.length > 0) return own
+  const strong = stars.filter((s) => s.honors.length >= 2)
+  return strong.length > 0 ? strong : stars
+}
+
+export const REQUEST_KINDS = {
+  claim: '我是本人，想認領這一頁',
+  fix: '資料有誤，請修改',
+  remove: '請下架這一頁',
+}
+export const REQUEST_LIMITS = { message: 300, contact: 80 }

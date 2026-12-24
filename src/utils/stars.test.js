@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { KITS, LIMITS, SAMPLE_STARS, cityLine, normalizeStar, printSize, splitSkills, starOfDay } from './stars.js'
+import { KITS, LIMITS, REQUEST_KINDS, REQUEST_LIMITS, cityLine, leadPool, mergeStars, normalizeListed, normalizeStar, printSize, splitSkills, starOfDay } from './stars.js'
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
 
@@ -44,18 +44,35 @@ test('每天輪一位，每位都輪得到', () => {
   assert.equal(starOfDay([], '2027-01-01'), null)
 })
 
-test('範例教練的主場與球拍都存在，款式也對', () => {
+test('公開網頁整理的教練：有來源、編號不重複、沒有聯絡方式、內容不會被截斷', () => {
+  const raw = read('../../public/coaches.json')
+  const { coaches } = JSON.parse(raw)
   const venues = JSON.parse(read('../../public/venues.json')).venues
-  const rackets = JSON.parse(read('../../public/gear.json')).rackets
-  for (const s of SAMPLE_STARS) {
-    assert.ok(s.sample)
-    assert.ok(KITS[s.kit])
-    const venue = venues.find((v) => v.id === s.venueId)
-    assert.notEqual(cityLine(venue), 'TAIWAN')
-    const racket = rackets.find((r) => r.id === s.racket)
-    assert.ok(racket?.colors.includes(s.racketColor), s.racket)
+  assert.equal(new Set(coaches.map((c) => c.id)).size, coaches.length)
+  assert.doesNotMatch(raw, /09\d{2}|@|電話|LINE/)
+  for (const c of coaches) {
+    assert.match(c.id, /^c\d{3}$/)
+    assert.match(c.source, /^https:\/\//, c.name)
+    assert.ok(c.sourceName && c.place && c.bio, c.name)
+    assert.ok(KITS[c.kit], c.name)
+    assert.notEqual(cityLine(null, c.city), 'TAIWAN', c.name)
+    if (c.venueId) assert.equal(venues.find((v) => v.id === c.venueId)?.city, c.city, c.name)
+    const s = normalizeListed(c)
+    assert.equal(s.listed, true)
+    for (const k of Object.keys(c)) assert.deepEqual(s[k], c[k], `${c.name} ${k}`)
   }
   assert.equal(cityLine(null), 'TAIWAN')
+})
+
+test('下架的不顯示；有本人公開的就優先站上最前面', () => {
+  const own = { ...normalizeStar({ name: '甲' }), id: 'u1' }
+  const a = normalizeListed({ id: 'c001', name: '乙', honors: ['x', 'y'] })
+  const b = normalizeListed({ id: 'c002', name: '丙' })
+  const ids = (list) => list.map((s) => s.id)
+  assert.deepEqual(ids(mergeStars([own], [a, b], ['c001'])), ['u1', 'c002'])
+  assert.deepEqual(ids(leadPool([own, a, b])), ['u1'])
+  assert.deepEqual(ids(leadPool([a, b])), ['c001'])
+  assert.deepEqual(ids(leadPool([b])), ['c002'])
 })
 
 test('firestore.rules 的上限和前端一致', () => {
@@ -65,5 +82,8 @@ test('firestore.rules 的上限和前端一致', () => {
   }
   assert.ok(rules.includes(`shortTexts(star.honors, ${LIMITS.honors}, ${LIMITS.honor})`))
   assert.ok(rules.includes(`shortTexts(star.skills, ${LIMITS.skills}, ${LIMITS.skill})`))
+  assert.ok(rules.includes(`r.message.size() <= ${REQUEST_LIMITS.message}`))
+  assert.ok(rules.includes(`r.contact.size() <= ${REQUEST_LIMITS.contact}`))
+  assert.ok(rules.includes(`['${Object.keys(REQUEST_KINDS).join("', '")}']`))
   assert.ok(rules.includes(`star.years <= ${LIMITS.years}`))
 })

@@ -195,6 +195,29 @@ service cloud.firestore {
       }
     }
 
+    // ── 整理自公開網頁的教練（public/coaches.json）──────────────
+    // 系統管理員下架某一位時，在這裡建立同編號的文件；刪除就是恢復。
+    match /hidden_stars/{coachId} {
+      allow read: if true;
+      allow write: if isSystemAdmin();
+    }
+
+    // 認領 / 修改 / 下架申請：不用登入就能送出，只有系統管理員讀得到。
+    match /star_requests/{requestId} {
+      allow create: if validRequest(request.resource.data);
+      allow read, delete: if isSystemAdmin();
+
+      function validRequest(r) {
+        return r.keys().hasOnly(['coach_id', 'kind', 'message', 'contact', 'created_at'])
+          && r.keys().hasAll(['coach_id', 'kind', 'message', 'contact', 'created_at'])
+          && r.coach_id is string && r.coach_id.size() > 0 && r.coach_id.size() <= 20
+          && r.kind in ['claim', 'fix', 'remove']
+          && r.message is string && r.message.size() <= 300
+          && r.contact is string && r.contact.size() <= 80
+          && r.created_at == request.time;
+      }
+    }
+
     // ── 課程主表 ────────────────────────────────────────────────
     // 任何人都能瀏覽課程（首頁不需登入即可看）。
     match /courses/{courseId} {
