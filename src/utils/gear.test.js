@@ -36,7 +36,7 @@ test('照片只對應裝備庫裡的裝備與配色，而且都是網址', () =>
       assert.ok(color === '' || byId.get(id).colors.includes(color), `${id} ${color}`)
       assert.match(photo.src, /^https:\/\//, id)
       assert.equal(photo.box.length, 4, id)
-      assert.ok(photo.box.every((n) => n >= 0 && n <= 1), id)
+      assert.ok(photo.box.every((n) => (photo.rot ? Math.abs(n) < 2 : n >= 0 && n <= 1)), id)
       assert.ok(photo.ratio > 0 && photo.bg > 200 && photo.bg <= 255, id)
     }
   }

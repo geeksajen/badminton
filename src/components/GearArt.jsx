@@ -83,6 +83,7 @@ function Photo({ photo, onError }) {
           height: `${100 / h}%`,
           left: `${(-x / w) * 100}%`,
           top: `${(-y / h) * 100}%`,
+          transform: photo.rot ? `rotate(${photo.rot}deg)` : undefined,
           filter: photo.bg < 255 ? `brightness(${255 / (photo.bg - 4)})` : undefined,
         }}
       />

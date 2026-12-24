@@ -63,6 +63,7 @@ let photosPromise = null
 
 // 官網商品照：{ 裝備 id: { '': 預設圖, 配色名稱: 該配色的圖 } }
 // 每張圖是 { src, box, ratio, bg }，box 是裝備在照片裡的位置 [左, 上, 寬, 高]（比例）。
+// 斜著拍的照片另有 rot：以照片中心轉幾度才會直立，這時 box 是轉正之後的位置，可能超出 0–1。
 export function fetchPhotos() {
   if (!photosPromise) {
     photosPromise = fetch(`${import.meta.env.BASE_URL}gear-photos.json?v=${__BUILD_ID__}`)
