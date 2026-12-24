@@ -20,6 +20,7 @@ const PublicArsenal = lazy(() => import('./pages/PublicArsenal'))
 export default function App() {
   const { pathname } = useLocation()
   const navType = useNavigationType()
+  const isMap = pathname === '/map' // 地圖頁滿版，不留邊也不放頁尾
 
   useEffect(() => {
     if (!/^\/(stars|arsenal)\/./.test(pathname)) setPageTitle(titleOf(pathname))
@@ -30,7 +31,7 @@ export default function App() {
   return (
     <div className="flex min-h-full flex-col">
       <Navbar />
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6">
+      <main className={isMap ? 'flex-1' : 'mx-auto w-full max-w-5xl flex-1 px-4 py-6'}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/courses" element={<Home coursesOnly />} />
@@ -110,7 +111,7 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
-      <Footer />
+      {!isMap && <Footer />}
       <TabBar />
     </div>
   )

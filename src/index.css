@@ -23,6 +23,27 @@ body {
   }
 }
 
+/* ── 球館地圖滿版 ──
+   填滿上方選單（65px）以下的畫面；手機版再扣掉底部選單（65px）。 */
+.map-page {
+  position: relative;
+  overflow: hidden;
+  height: calc(100vh - 65px);
+  height: calc(100dvh - 65px);
+}
+@media (max-width: 767px) {
+  .map-page {
+    height: calc(100vh - 130px - env(safe-area-inset-bottom));
+    height: calc(100dvh - 130px - env(safe-area-inset-bottom));
+  }
+}
+.map-pills {
+  scrollbar-width: none;
+}
+.map-pills::-webkit-scrollbar {
+  display: none;
+}
+
 /* ── 球館地圖標記 ── */
 .venue-pin,
 .venue-dot {

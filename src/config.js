@@ -16,6 +16,12 @@ export function isSystemAdmin(user) {
   return SYSTEM_ADMIN_EMAILS.includes(user.email.toLowerCase())
 }
 
+// ── Google 地圖金鑰 ──────────────────────────────────────────
+// 這種金鑰本來就會出現在網頁裡，靠 Google Cloud 的「網站限制」防止被別人拿去用：
+// 只允許 https://geeksajen.github.io/badminton/*，且只開 Maps JavaScript API。
+// 留空時，球館地圖會改用 OpenStreetMap。
+export const GOOGLE_MAPS_API_KEY = ''
+
 // ── 教練申請狀態 ──────────────────────────────────────────────
 // none      尚未申請（一般使用者）
 // pending   已送出申請，等待系統管理員審核

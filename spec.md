@@ -40,7 +40,7 @@
 
 # 額外實作的增強功能（在基本需求之上）
 - **上課日期**：課程以 `dates`（`YYYY-MM-DD` 陣列）、`start_time`、`end_time` 記錄，一律用台灣時間計算，邏輯在 `src/utils/schedule.js`（`npm test`）。最後一堂下課後，課程自動從首頁與地圖下架，教練後台和學員個人專區仍看得到。地圖可篩選「今天」「這週末」，今天已下課的不算。只有 `time` 文字的舊課程照常顯示與報名，但不會自動下架，也不在日期篩選內，由教練編輯補上日期。
-- **球館地圖（`/map`，免登入）**：以 Leaflet + OpenStreetMap 顯示雙北、桃園的運動中心與民營羽球館，可依縣市 / 類型 / 是否有課程篩選。球館資料是靜態檔 `public/venues.json`（不讀 Firestore）；課程沿用首頁的 1 小時快取，並用課程的「地點」文字比對球館名稱，比對邏輯在 `src/utils/venues.js`。
+- **球館地圖（`/map`，免登入）**：滿版地圖，搜尋、篩選、清單與球館資訊浮在地圖上。底圖用 Google 地圖（金鑰在 `src/config.js` 的 `GOOGLE_MAPS_API_KEY`），沒有金鑰或載入失敗時改用 Leaflet + OpenStreetMap（`src/utils/mapProvider.js`）。顯示雙北、桃園的運動中心與民營羽球館，可依縣市 / 類型 / 是否有課程篩選。球館資料是靜態檔 `public/venues.json`（不讀 Firestore）；課程沿用首頁的 1 小時快取，並用課程的「地點」文字比對球館名稱，比對邏輯在 `src/utils/venues.js`。
 - **打法測驗與球友卡（`/quiz`，免登入）**：回答 8 題得出六種打法之一，用 canvas 產生 1080×1350 的球友卡圖片（可分享或下載，附 QR code），並從開放報名的課程中依程度、常去球館與打法推薦最多 3 堂。未登入時，作答與卡片資料只存在 LocalStorage（未登入與每個帳號各存一份，換人登入不會混用）；登入後自動存進 `users/{uid}.player_card`（只有本人與系統管理員讀得到），帳號已有另一張卡時由使用者選擇要不要換，流程在 `src/contexts/PlayerCardContext.jsx`；個人專區最上方顯示自己的球友卡；課程沿用首頁的 1 小時快取。題目、計分與推薦在 `src/utils/playstyle.js`（`npm test`），畫圖在 `src/utils/playerCard.js`。對外分享請用 `quiz.html`：它提供 LINE / FB 預覽圖文，再轉到測驗頁。課程沒有程度欄位，推薦時從課名（新手 / 初階 / 中階 / 進階）判斷。
 - **首頁**：Hero 橫幅、課程搜尋（課名 / 教練 / 地點）與「只看尚有名額」篩選（純前端，不額外讀 Firestore）、報名進度條、已報名課程按鈕顯示「✓ 已報名 · 查看」並導向個人專區。
 - **重新報名**：取消後的課程可再次報名（交易偵測既有文件為 cancelled 時改用 update 重新啟用，名額同步 +1）。
