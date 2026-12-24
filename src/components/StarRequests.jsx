@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { PhotoImport } from './PhotoLinks'
 import { REQUEST_KINDS } from '../utils/stars'
 import {
   deleteRequest,
@@ -140,6 +141,8 @@ export default function StarRequests() {
           </ul>
         </section>
       )}
+
+      <PhotoImport coaches={coaches} />
     </div>
   )
 }

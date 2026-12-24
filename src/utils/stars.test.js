@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { KITS, LIMITS, REQUEST_KINDS, REQUEST_LIMITS, cityLine, leadPool, mergeStars, normalizeListed, normalizeStar, printSize, splitSkills, starOfDay } from './stars.js'
+import { KITS, LIMITS, REQUEST_KINDS, REQUEST_LIMITS, cityLine, isPhotoUrl, leadPool, mergeStars, normalizeListed, normalizeStar, parseIg, parsePhotoList, printSize, splitSkills, starOfDay } from './stars.js'
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
 
@@ -30,7 +30,7 @@ test('專長可以用頓號、逗號分開', () => {
   assert.deepEqual(splitSkills(undefined), [])
 })
 
-test('名字越長字越小，不會超出球衣', () => {
+test('名字越長字越小，不會超出海報', () => {
   assert.equal(printSize('王'), 66)
   assert.ok(printSize('王小明') <= 66)
   assert.ok(printSize('歐陽小明') * 4 <= 196.01)
@@ -62,6 +62,33 @@ test('公開網頁整理的教練：有來源、編號不重複、沒有聯絡�
     for (const k of Object.keys(c)) assert.deepEqual(s[k], c[k], `${c.name} ${k}`)
   }
   assert.equal(cityLine(null), 'TAIWAN')
+})
+
+test('IG 帳號、連結都整理成帳號名稱', () => {
+  assert.equal(parseIg('@coach.lin_1'), 'coach.lin_1')
+  assert.equal(parseIg('https://www.instagram.com/coach.lin/?hl=zh-tw'), 'coach.lin')
+  assert.equal(parseIg('instagram.com/abc'), 'abc')
+  for (const bad of ['', null, '林教練', 'https://facebook.com/abc', 'javascript:alert(1)']) {
+    assert.equal(parseIg(bad), '', String(bad))
+  }
+})
+
+test('批次貼上頭像連結：壞掉的行會被挑出來', () => {
+  const known = (id) => id === 'c001' || id === 'c002'
+  const { entries, bad } = parsePhotoList(
+    'c001 https://a.tw/1.jpg\n\nc999 https://a.tw/2.jpg\nc002 http://a.tw/3.jpg\nc002\thttps://a.tw/4.jpg',
+    known,
+  )
+  assert.deepEqual(entries, [
+    { id: 'c001', url: 'https://a.tw/1.jpg' },
+    { id: 'c002', url: 'https://a.tw/4.jpg' },
+  ])
+  assert.deepEqual(bad, [3, 4])
+  assert.equal(isPhotoUrl('javascript:alert(1)'), false)
+})
+
+test('教練資料檔裡沒有頭像連結', () => {
+  assert.doesNotMatch(read('../../public/coaches.json'), /\.(jpe?g|png|webp)|photo|avatar/i)
 })
 
 test('下架的不顯示；有本人公開的就優先站上最前面', () => {

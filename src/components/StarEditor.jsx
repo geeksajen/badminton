@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import Jersey from './Jersey'
+import StarPoster from './StarPoster'
 import { useAuth } from '../contexts/AuthContext'
 import { useCatalog } from '../hooks/useGear'
 import { BRANDS, normalizeGear } from '../utils/gear'
 import { TYPES } from '../utils/playstyle'
-import { KITS, LIMITS, cityLine, normalizeStar, splitSkills } from '../utils/stars'
+import { KITS, LIMITS, cityLine, normalizeStar, parseIg, splitSkills } from '../utils/stars'
 import { fetchMyStar, publishStar, unpublishStar } from '../utils/starsStore'
 import { fetchVenues } from '../utils/venues'
 
@@ -103,7 +103,11 @@ export default function StarEditor() {
     e.preventDefault()
     const star = toStar(form)
     if (!star.name) {
-      setMessage({ ok: false, text: '請填寫印在球衣上的名字。' })
+      setMessage({ ok: false, text: '請填寫印在海報上的名字。' })
+      return
+    }
+    if (form.ig.trim() && !parseIg(form.ig)) {
+      setMessage({ ok: false, text: 'IG 帳號看起來不對，請填帳號名稱或個人頁連結。' })
       return
     }
     if (await run(() => publishStar(uid, star), '已公開，球友現在看得到你的球星頁。')) {
@@ -128,14 +132,15 @@ export default function StarEditor() {
 
       <div className="mt-4 grid gap-6 md:grid-cols-[17rem_minmax(0,1fr)]">
         <div className="self-start rounded-2xl bg-[#0d5a45] p-5 md:sticky md:top-24">
-          <Jersey
+          <StarPoster
+            id={uid}
             name={form.name.trim() || '你的名字'}
             city={cityLine(venue)}
             kit={form.kit}
-            className="mx-auto block w-full max-w-[14rem]"
+            className="mx-auto w-full max-w-[14rem]"
           />
           <fieldset className="mt-4">
-            <legend className="text-sm font-semibold text-white">球衣款式</legend>
+            <legend className="text-sm font-semibold text-white">海報配色</legend>
             <div className="mt-2 flex flex-wrap gap-2">
               {Object.entries(KITS).map(([key, k]) => (
                 <button
@@ -157,7 +162,7 @@ export default function StarEditor() {
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field label="印在球衣上的名字">
+          <Field label="印在海報上的名字">
             <input
               value={form.name}
               maxLength={LIMITS.name}
@@ -286,6 +291,15 @@ export default function StarEditor() {
               max={LIMITS.years}
               value={form.years}
               onChange={(e) => set('years', e.target.value)}
+              className={inputCls}
+            />
+          </Field>
+          <Field label="IG 帳號或連結" wide>
+            <input
+              value={form.ig}
+              maxLength={200}
+              onChange={(e) => set('ig', e.target.value)}
+              placeholder="@your.name"
               className={inputCls}
             />
           </Field>

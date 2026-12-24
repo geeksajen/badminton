@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import CourseSchedule from '../components/CourseSchedule'
-import Jersey from '../components/Jersey'
+import { PhotoField } from '../components/PhotoLinks'
+import StarPoster from '../components/StarPoster'
 import StarRequest from '../components/StarRequest'
 import StarSpotlight, { StarTile } from '../components/StarSpotlight'
 import { useAuth } from '../contexts/AuthContext'
@@ -100,7 +101,7 @@ function Lineup({ stars, venueById, racketById }) {
       <header className="mb-8 text-white">
         <h1 className="font-display text-5xl leading-none sm:text-7xl">主場球星</h1>
         <p className="mt-4 max-w-xl text-lg">
-          每位教練都有一座主場，和一件印著自己名字的球衣。
+          每位教練都有一座主場，和一張自己的球星海報。
         </p>
       </header>
 
@@ -171,10 +172,10 @@ function Invite() {
   const { isStaff } = useAuth()
   return (
     <section className="mt-14 flex items-center gap-5 border-t-2 border-white pt-8 text-white sm:gap-8">
-      <Jersey name="你的名字" city="TAIWAN" kit="white" className="w-32 shrink-0 sm:w-44" />
+      <StarPoster id="you" name="你的名字" city="TAIWAN" kit="white" className="w-32 shrink-0 sm:w-44" />
       <div className="min-w-0">
         <h2 className="text-2xl font-black">你也是教練？</h2>
-        <p className="mt-1">挑一件球衣，寫下你的戰績和主場，讓球友認識你。</p>
+        <p className="mt-1">挑一個配色，寫下你的戰績和主場，讓球友認識你。</p>
         <Link
           to={isStaff ? '/admin?tab=profile' : '/dashboard'}
           className="mt-4 inline-block rounded-lg border-2 border-white px-4 py-2.5 font-bold hover:bg-white hover:text-slate-900"
@@ -272,9 +273,10 @@ function Source({ star, onHidden }) {
       <StarRequest key={star.id} star={star} />
       {isSystemAdmin && (
         <div className="mt-6">
+          <PhotoField key={star.id} id={star.id} />
           <button
             onClick={hide}
-            className="rounded-lg bg-white px-4 py-2.5 font-bold text-rose-700 hover:bg-rose-50"
+            className="mt-4 rounded-lg bg-white px-4 py-2.5 font-bold text-rose-700 hover:bg-rose-50"
           >
             下架這一頁（管理員）
           </button>

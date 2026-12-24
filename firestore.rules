@@ -166,9 +166,9 @@ service cloud.firestore {
       // 只放固定的公開欄位並限制長度（和 src/utils/stars.js 一致），電話與 Email 放不進來。
       function validStar(star) {
         return star.keys().hasOnly(['name', 'kit', 'style', 'motto', 'cert', 'bio', 'years',
-              'honors', 'skills', 'venueId', 'racket', 'racketColor', 'updated_at'])
+              'honors', 'skills', 'venueId', 'racket', 'racketColor', 'ig', 'updated_at'])
           && star.keys().hasAll(['name', 'kit', 'style', 'motto', 'cert', 'bio', 'years',
-              'honors', 'skills', 'venueId', 'racket', 'racketColor', 'updated_at'])
+              'honors', 'skills', 'venueId', 'racket', 'racketColor', 'ig', 'updated_at'])
           && star.name is string && star.name.size() > 0 && star.name.size() <= 12
           && star.kit is string && star.kit.size() <= 10
           && star.style is string && star.style.size() <= 10
@@ -181,6 +181,7 @@ service cloud.firestore {
           && star.venueId is string && star.venueId.size() <= 64
           && star.racket is string && star.racket.size() <= 64
           && star.racketColor is string && star.racketColor.size() <= 64
+          && star.ig is string && star.ig.matches('[A-Za-z0-9._]{0,30}')
           && star.updated_at == request.time;
       }
 
@@ -200,6 +201,16 @@ service cloud.firestore {
     match /hidden_stars/{coachId} {
       allow read: if true;
       allow write: if isSystemAdmin();
+    }
+
+    // 教練頭像的外部網址。尚未取得本人同意，只有系統管理員能讀寫，訪客看到虛擬頭像。
+    match /star_photos/{coachId} {
+      allow read, delete: if isSystemAdmin();
+      allow create, update: if isSystemAdmin()
+        && request.resource.data.keys().hasOnly(['url'])
+        && request.resource.data.url is string
+        && request.resource.data.url.size() <= 1500
+        && request.resource.data.url.matches('https://.*');
     }
 
     // 認領 / 修改 / 下架申請：不用登入就能送出，只有系統管理員讀得到。

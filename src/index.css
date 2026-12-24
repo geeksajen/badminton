@@ -72,7 +72,7 @@ body {
   overflow: hidden;
   background: #0d5a45;
 }
-/* 球衣後面的發球區 */
+/* 海報後面的發球區 */
 .star-stage::before {
   content: '';
   position: absolute;

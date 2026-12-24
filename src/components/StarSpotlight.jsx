@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { RacketArt } from './GearArt'
-import Jersey from './Jersey'
+import StarPoster from './StarPoster'
 import { BRANDS } from '../utils/gear'
 import { TYPES } from '../utils/playstyle'
 import { cityLine } from '../utils/stars'
@@ -12,17 +12,31 @@ export default function StarSpotlight({ star, venue, racket, headingLevel: Headi
     star.cert && ['證照', star.cert],
     star.years > 0 && ['教學', `${star.years} 年`],
     star.skills.length > 0 && ['專長', star.skills.join('、')],
+    star.ig && [
+      'IG',
+      <a
+        key="ig"
+        href={`https://www.instagram.com/${star.ig}/`}
+        target="_blank"
+        rel="noreferrer"
+        className="break-all font-bold underline underline-offset-4"
+      >
+        @{star.ig}
+        {star.igOwner && `（${star.igOwner}）`}
+      </a>,
+    ],
   ].filter(Boolean)
 
   return (
     <article className="grid items-center gap-x-10 gap-y-6 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
       <div className="star-stage relative px-6 pt-2 sm:px-10 md:px-0 md:py-10">
-        <Jersey
+        <StarPoster
           key={star.id}
+          id={star.id}
           name={star.name}
           city={cityLine(venue, star.city)}
           kit={star.kit}
-          className="star-enter relative mx-auto block w-full max-w-[25rem]"
+          className="star-enter mx-auto w-full max-w-[24rem]"
         />
       </div>
 
@@ -97,11 +111,12 @@ export function StarTile({ star, venue }) {
       to={`/stars/${star.id}`}
       className="group block rounded-xl p-2 text-center text-white outline-none focus-visible:ring-2 focus-visible:ring-white"
     >
-      <Jersey
+      <StarPoster
+        id={star.id}
         name={star.name}
         city={cityLine(venue, star.city)}
         kit={star.kit}
-        className="mx-auto block w-full max-w-[15rem] transition-transform duration-200 group-hover:-translate-y-1.5 motion-reduce:transition-none"
+        className="mx-auto w-full max-w-[15rem] transition-transform duration-200 group-hover:-translate-y-1.5 motion-reduce:transition-none"
       />
       <span className="mt-3 block text-lg font-bold leading-tight">
         {star.name}

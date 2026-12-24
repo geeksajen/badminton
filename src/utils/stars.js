@@ -14,21 +14,22 @@ export const LIMITS = {
   skill: 12,
   skills: 4,
   years: 60,
+  ig: 30,
 }
 
-// 球衣款式：body 底色、trim 配色、ink 印字顏色、pattern 圖案。
+// 海報配色：body 底色、trim 斜紋與滾邊、ink 印字顏色。
 export const KITS = {
-  red: { label: '紅白', body: '#d3202f', trim: '#ffffff', ink: '#ffffff', pattern: 'sash' },
-  blue: { label: '藍', body: '#17479e', trim: '#6cc5f5', ink: '#ffffff', pattern: 'chevron' },
-  yellow: { label: '黃黑', body: '#ffd02e', trim: '#1b1d22', ink: '#1b1d22', pattern: 'sides' },
-  white: { label: '白紅', body: '#f8f8f5', trim: '#d3202f', ink: '#17233c', pattern: 'chevron' },
-  black: { label: '黑螢光', body: '#1d2129', trim: '#c4f13a', ink: '#ffffff', pattern: 'sash' },
-  violet: { label: '紫粉', body: '#61298a', trim: '#ff9ab8', ink: '#ffffff', pattern: 'sides' },
+  red: { label: '紅白', body: '#d3202f', trim: '#ffffff', ink: '#ffffff' },
+  blue: { label: '藍', body: '#17479e', trim: '#6cc5f5', ink: '#ffffff' },
+  yellow: { label: '黃黑', body: '#ffd02e', trim: '#1b1d22', ink: '#1b1d22' },
+  white: { label: '白紅', body: '#f8f8f5', trim: '#d3202f', ink: '#17233c' },
+  black: { label: '黑螢光', body: '#1d2129', trim: '#c4f13a', ink: '#ffffff' },
+  violet: { label: '紫粉', body: '#61298a', trim: '#ff9ab8', ink: '#ffffff' },
 }
 
 const CITY_EN = { 臺北市: 'TAIPEI', 新北市: 'NEW TAIPEI', 桃園市: 'TAOYUAN' }
 
-// 球衣背後、名字下面那行；沒選主場就印 TAIWAN。
+// 海報左上角的城市；沒選主場就印 TAIWAN。
 export function cityLine(venue, city) {
   return CITY_EN[venue?.city || city] || 'TAIWAN'
 }
@@ -39,6 +40,16 @@ const texts = (value, count, max) =>
     .map((x) => text(x, max))
     .filter(Boolean)
     .slice(0, count)
+
+// 「@abc」「https://www.instagram.com/abc/?hl=zh」都整理成 abc；不是 IG 帳號就回傳空字串。
+export function parseIg(value) {
+  const raw = typeof value === 'string' ? value.trim() : ''
+  const handle = raw
+    .replace(/^(https?:\/\/)?(www\.)?instagram\.com\//i, '')
+    .replace(/^@/, '')
+    .replace(/[/?#].*$/, '')
+  return /^[A-Za-z0-9._]{1,30}$/.test(handle) ? handle : ''
+}
 
 // 只留下認得的欄位，缺的補成空值；讀取和寫入都經過這裡。
 export function normalizeStar(data) {
@@ -56,6 +67,7 @@ export function normalizeStar(data) {
     venueId: text(data?.venueId, 64),
     racket: text(data?.racket, 64),
     racketColor: text(data?.racketColor, 64),
+    ig: parseIg(data?.ig),
   }
 }
 
@@ -64,7 +76,7 @@ export function splitSkills(value) {
   return texts((value || '').split(/[、，,;；\n]+/), LIMITS.skills, LIMITS.skill)
 }
 
-// 名字印在球衣上的字級：全形字算 1 個字寬，英數約 0.62。
+// 名字印在海報上的字級：全形字算 1 個字寬，英數約 0.62。
 export function printSize(name, width = 196, max = 66) {
   const units = [...name].reduce((n, c) => n + (/[\u0020-\u024f]/.test(c) ? 0.62 : 1), 0)
   return Math.min(max, width / Math.max(units, 1))
@@ -87,6 +99,8 @@ export function normalizeListed(data) {
     place: text(data.place, 40),
     source: text(data.source, 300),
     sourceName: text(data.sourceName, 60),
+    // IG 是球隊或教室的帳號時，寫明是誰的；空字串代表本人。
+    igOwner: text(data.igOwner, 20),
     listed: true,
   }
 }
@@ -111,3 +125,21 @@ export const REQUEST_KINDS = {
   remove: '請下架這一頁',
 }
 export const REQUEST_LIMITS = { message: 300, contact: 80 }
+
+// 頭像連結：只接受 https 圖片網址。長度上限和 firestore.rules 一致。
+export function isPhotoUrl(url) {
+  return url.length <= 1500 && /^https:\/\/[^\s/]+\/\S+$/.test(url)
+}
+
+// 每行「教練編號 連結」。bad 是格式不對的行號（從 1 開始）。
+export function parsePhotoList(value, isKnown) {
+  const entries = []
+  const bad = []
+  value.split('\n').forEach((line, i) => {
+    if (!line.trim()) return
+    const [id, url = '', ...rest] = line.trim().split(/\s+/)
+    if (rest.length === 0 && isKnown(id) && isPhotoUrl(url)) entries.push({ id, url })
+    else bad.push(i + 1)
+  })
+  return { entries, bad }
+}
