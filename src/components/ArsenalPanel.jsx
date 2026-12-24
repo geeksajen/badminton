@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useCatalog, useGear } from '../hooks/useGear'
 import { BRANDS } from '../utils/gear'
-import GearArt, { RacketArt } from './GearArt'
+import GearArt from './GearArt'
 
 // 個人專區的「我的軍火庫」摘要。
 export default function ArsenalPanel() {
@@ -20,7 +20,9 @@ export default function ArsenalPanel() {
   return (
     <section className="mb-5 flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 sm:gap-6 sm:p-5">
       <div className="arsenal-wall flex h-44 w-36 shrink-0 items-center justify-center rounded-xl sm:w-48">
-        <RacketArt
+        <GearArt
+          kind="rackets"
+          id={mainEntry?.id}
           color={mainEntry?.color}
           className={'h-40 ' + (mainEntry ? '' : 'opacity-30')}
         />
@@ -48,6 +50,7 @@ export default function ArsenalPanel() {
                   <GearArt
                     key={x.id}
                     kind={kind}
+                    id={x.id}
                     color={x.color}
                     className={kind === 'rackets' ? 'h-10' : 'h-5'}
                   />

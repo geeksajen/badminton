@@ -27,6 +27,18 @@ test('裝備庫每筆格式一致、編號不重複、都有來源', () => {
   for (const s of catalog.shoes) for (const f of s.fits || []) assert.ok(SHOE_FITS[f], s.id)
 })
 
+test('照片只對應裝備庫裡的裝備與配色，而且都是網址', () => {
+  const photos = JSON.parse(readFileSync(new URL('../../public/gear-photos.json', import.meta.url)))
+  const byId = new Map([...catalog.rackets, ...catalog.shoes].map((x) => [x.id, x]))
+  for (const [id, urls] of Object.entries(photos)) {
+    assert.ok(byId.has(id), id)
+    for (const [color, url] of Object.entries(urls)) {
+      assert.ok(color === '' || byId.get(id).colors.includes(color), `${id} ${color}`)
+      assert.match(url, /^https:\/\//, id)
+    }
+  }
+})
+
 test('不同寫法都搜尋得到同一支球拍', () => {
   for (const query of ['100zz', 'AX 100ZZ', 'astrox100zz', '天斧 100zz', 'yonex 100ZZ']) {
     const ids = filterCatalog(catalog.rackets, { query }).map((x) => x.id)

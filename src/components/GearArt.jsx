@@ -1,4 +1,5 @@
-import { useId } from 'react'
+import { useId, useState } from 'react'
+import { useGearPhoto } from '../hooks/useGear'
 import { colorPair } from '../utils/gearColors'
 
 // 自己畫的裝備插圖，只依配色上色，不使用品牌官方照片。
@@ -64,6 +65,23 @@ export function ShoeArt({ color, className }) {
   )
 }
 
-export default function GearArt({ kind, ...props }) {
+// 有官網照片就顯示照片；沒有照片或載入失敗時顯示插圖。
+export default function GearArt({ kind, id, ...props }) {
+  const photo = useGearPhoto(id, props.color)
+  const [failed, setFailed] = useState('')
+  if (photo && photo !== failed) {
+    return (
+      <img
+        src={photo}
+        alt=""
+        loading="lazy"
+        onError={() => setFailed(photo)}
+        // 官網球鞋照上下留白很多，裁成橫的才看得清楚
+        className={`max-w-full rounded-lg bg-white ${
+          kind === 'shoes' ? 'aspect-[3/2] object-cover object-[50%_65%]' : 'object-contain'
+        } ${props.className}`}
+      />
+    )
+  }
   return kind === 'rackets' ? <RacketArt {...props} /> : <ShoeArt {...props} />
 }

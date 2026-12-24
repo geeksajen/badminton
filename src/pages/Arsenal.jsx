@@ -118,8 +118,9 @@ function Wall({ gear, byId, selected, onSelect }) {
         >
           <GearArt
             kind={kind}
+            id={x.id}
             color={x.color}
-            className={kind === 'rackets' ? 'h-44 sm:h-52' : 'h-16'}
+            className={kind === 'rackets' ? 'h-44 sm:h-52' : 'h-20'}
           />
           <span className="mt-2 break-words text-sm font-bold leading-tight">
             {byId.get(x.id)?.name || '已下架的裝備'}
@@ -374,6 +375,7 @@ function Catalog({ catalog, gear, onAdd, onRemove }) {
               <div className="arsenal-wall flex h-20 w-16 shrink-0 items-center justify-center rounded-lg">
                 <GearArt
                   kind={kind}
+                  id={item.id}
                   color={item.colors?.[0]}
                   className={isRacket ? 'h-[4.5rem]' : 'w-14'}
                 />

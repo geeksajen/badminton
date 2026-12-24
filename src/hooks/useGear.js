@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { doc, updateDoc } from 'firebase/firestore'
 import { useAuth } from '../contexts/AuthContext'
 import { db } from '../firebase/config'
-import { fetchCatalog, normalizeGear } from '../utils/gear'
+import { GEAR_PHOTOS } from '../config'
+import { fetchCatalog, fetchPhotos, normalizeGear } from '../utils/gear'
 
 export function useCatalog() {
   const [catalog, setCatalog] = useState(null)
@@ -24,6 +25,25 @@ export function useCatalog() {
     [catalog],
   )
   return { catalog, byId, error }
+}
+
+// 這件裝備的官網照片網址；沒有照片或沒有權限看就回傳 undefined。
+export function useGearPhoto(id, color) {
+  const { isSystemAdmin } = useAuth()
+  const enabled = GEAR_PHOTOS === 'all' || (GEAR_PHOTOS === 'admin' && isSystemAdmin)
+  const [photos, setPhotos] = useState(null)
+  useEffect(() => {
+    if (!enabled) return undefined
+    let alive = true
+    fetchPhotos()
+      .then((d) => alive && setPhotos(d))
+      .catch((err) => console.error(err)) // 讀不到就維持插圖
+    return () => {
+      alive = false
+    }
+  }, [enabled])
+  const urls = enabled ? photos?.[id] : null
+  return urls?.[color] || urls?.['']
 }
 
 // 我的軍火庫。隨 users/{uid} 一起讀進來，不多花讀取；每次修改立刻寫回。

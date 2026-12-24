@@ -59,6 +59,24 @@ export function fetchCatalog() {
   return catalogPromise
 }
 
+let photosPromise = null
+
+// 官網商品照網址：{ 裝備 id: { '': 預設圖, 配色名稱: 該配色的圖 } }
+export function fetchPhotos() {
+  if (!photosPromise) {
+    photosPromise = fetch(`${import.meta.env.BASE_URL}gear-photos.json`)
+      .then((res) => {
+        if (!res.ok) throw new Error(`gear-photos.json ${res.status}`)
+        return res.json()
+      })
+      .catch((err) => {
+        photosPromise = null
+        throw err
+      })
+  }
+  return photosPromise
+}
+
 const text = (value) => (typeof value === 'string' ? value.slice(0, 64) : '')
 
 function uniqueById(list, max) {
