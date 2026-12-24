@@ -13,24 +13,31 @@ export default function Navbar() {
 
   return (
     <nav className="sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur">
-      <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
+      <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-y-2 px-4 py-3">
         <Link to="/" className="flex items-center gap-2 text-lg font-bold text-brand-700">
           <span className="text-2xl">🏸</span>
           <span>羽球課程報名</span>
         </Link>
 
-        <div className="flex items-center gap-2 sm:gap-4">
+        <div className="flex flex-wrap items-center gap-1 whitespace-nowrap sm:gap-4">
           <Link
             to="/"
-            className="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100"
+            className="rounded-lg px-2 py-2 text-sm font-medium sm:px-3 text-slate-600 hover:bg-slate-100"
           >
             首頁
+          </Link>
+
+          <Link
+            to="/map"
+            className="rounded-lg px-2 py-2 text-sm font-medium sm:px-3 text-slate-600 hover:bg-slate-100"
+          >
+            球館地圖
           </Link>
 
           {user && (
             <Link
               to="/dashboard"
-              className="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100"
+              className="rounded-lg px-2 py-2 text-sm font-medium sm:px-3 text-slate-600 hover:bg-slate-100"
             >
               個人專區
             </Link>
@@ -39,7 +46,7 @@ export default function Navbar() {
           {isStaff && (
             <Link
               to="/admin"
-              className="rounded-lg px-3 py-2 text-sm font-medium text-brand-700 hover:bg-brand-50"
+              className="rounded-lg px-2 py-2 text-sm font-medium sm:px-3 text-brand-700 hover:bg-brand-50"
             >
               教練後台
             </Link>
@@ -52,7 +59,7 @@ export default function Navbar() {
               </span>
               <button
                 onClick={handleLogout}
-                className="rounded-lg bg-slate-800 px-3 py-2 text-sm font-medium text-white hover:bg-slate-700"
+                className="rounded-lg bg-slate-800 px-2 py-2 text-sm font-medium sm:px-3 text-white hover:bg-slate-700"
               >
                 登出
               </button>
@@ -60,7 +67,7 @@ export default function Navbar() {
           ) : (
             <Link
               to="/login"
-              className="rounded-lg bg-brand-600 px-3 py-2 text-sm font-medium text-white hover:bg-brand-700"
+              className="rounded-lg bg-brand-600 px-2 py-2 text-sm font-medium sm:px-3 text-white hover:bg-brand-700"
             >
               登入
             </Link>

@@ -10,6 +10,7 @@ import {
 import { db } from '../firebase/config'
 import { useAuth } from '../contexts/AuthContext'
 import { COURSES_CACHE_KEY, clearCache } from '../utils/cache'
+import { fetchVenues, matchVenue } from '../utils/venues'
 
 const EMPTY_FORM = {
   title: '',
@@ -32,6 +33,7 @@ export default function CourseManager() {
   const [saving, setSaving] = useState(false)
   const [busyId, setBusyId] = useState(null)
   const [formError, setFormError] = useState('')
+  const [venues, setVenues] = useState([])
 
   const loadCourses = useCallback(async () => {
     setLoading(true)
@@ -55,6 +57,15 @@ export default function CourseManager() {
   useEffect(() => {
     loadCourses()
   }, [loadCourses])
+
+  // 地點欄的球館建議清單；讀不到也不影響新增課程。
+  useEffect(() => {
+    fetchVenues()
+      .then((data) => setVenues(data.venues))
+      .catch((err) => console.error(err))
+  }, [])
+
+  const matchedVenue = matchVenue(form.location, venues)
 
   const setField = (k, v) => setForm((f) => ({ ...f, [k]: v }))
 
@@ -197,8 +208,21 @@ export default function CourseManager() {
               value={form.location}
               onChange={(e) => setField('location', e.target.value)}
               placeholder="中正運動中心 3 樓"
+              list="venue-options"
               className={inputCls}
             />
+            <datalist id="venue-options">
+              {venues.map((v) => (
+                <option key={v.id} value={v.name} />
+              ))}
+            </datalist>
+            {form.location.trim() && venues.length > 0 && (
+              <span className="mt-1 block text-xs text-slate-500">
+                {matchedVenue
+                  ? `會顯示在球館地圖：${matchedVenue.name}`
+                  : '這個地點不在球館地圖上，課程仍可在首頁報名。'}
+              </span>
+            )}
           </Field>
           <Field label="時間">
             <input
