@@ -63,3 +63,37 @@ body {
 .arsenal-wall {
   background: linear-gradient(#f3f5f7, #e6eaee);
 }
+
+/* ── 主場球星 ──
+   整頁就是一面球場地墊：滿版的綠色，加上兩側的邊線。 */
+.star-court {
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  overflow: hidden;
+  background: #0d5a45;
+}
+/* 球衣後面的發球區 */
+.star-stage::before {
+  content: '';
+  position: absolute;
+  inset: 12% -100vw 0 -100vw;
+  border-block: 4px solid rgb(255 255 255 / 0.55);
+  background: #11694f;
+}
+@media (min-width: 768px) {
+  .star-stage::before {
+    inset: 0 -1rem 0 -100vw;
+    border-right: 4px solid rgb(255 255 255 / 0.55);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .star-enter {
+    animation: star-enter 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+}
+@keyframes star-enter {
+  from {
+    opacity: 0;
+    transform: translateY(48px) scale(0.94);
+  }
+}

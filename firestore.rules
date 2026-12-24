@@ -152,6 +152,49 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // ── 主場球星（教練公開的個人頁）────────────────────────────
+    // 任何人都能看。只有教練本人能公開 / 更新自己的那一頁；
+    // 取消公開就是刪除，系統管理員停權教練時也會刪除。
+    match /stars/{userId} {
+      allow read: if true;
+      allow create, update: if isStaff()
+        && request.auth.uid == userId
+        && validStar(request.resource.data);
+      allow delete: if isSystemAdmin()
+        || (request.auth != null && request.auth.uid == userId);
+
+      // 只放固定的公開欄位並限制長度（和 src/utils/stars.js 一致），電話與 Email 放不進來。
+      function validStar(star) {
+        return star.keys().hasOnly(['name', 'kit', 'style', 'motto', 'cert', 'bio', 'years',
+              'honors', 'skills', 'venueId', 'racket', 'racketColor', 'updated_at'])
+          && star.keys().hasAll(['name', 'kit', 'style', 'motto', 'cert', 'bio', 'years',
+              'honors', 'skills', 'venueId', 'racket', 'racketColor', 'updated_at'])
+          && star.name is string && star.name.size() > 0 && star.name.size() <= 12
+          && star.kit is string && star.kit.size() <= 10
+          && star.style is string && star.style.size() <= 10
+          && star.motto is string && star.motto.size() <= 30
+          && star.cert is string && star.cert.size() <= 40
+          && star.bio is string && star.bio.size() <= 200
+          && star.years is int && star.years >= 0 && star.years <= 60
+          && shortTexts(star.honors, 3, 40)
+          && shortTexts(star.skills, 4, 12)
+          && star.venueId is string && star.venueId.size() <= 64
+          && star.racket is string && star.racket.size() <= 64
+          && star.racketColor is string && star.racketColor.size() <= 64
+          && star.updated_at == request.time;
+      }
+
+      // 規則不能跑迴圈，所以逐格檢查（最多 4 格）。
+      function shortTexts(items, count, max) {
+        return items is list && items.size() <= count
+          && shortText(items, 0, max) && shortText(items, 1, max)
+          && shortText(items, 2, max) && shortText(items, 3, max);
+      }
+      function shortText(items, i, max) {
+        return items.size() <= i || (items[i] is string && items[i].size() <= max);
+      }
+    }
+
     // ── 課程主表 ────────────────────────────────────────────────
     // 任何人都能瀏覽課程（首頁不需登入即可看）。
     match /courses/{courseId} {

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Navigate } from 'react-router-dom'
+import { Navigate, useSearchParams } from 'react-router-dom'
 import {
   collection,
   doc,
@@ -12,6 +12,7 @@ import { db } from '../firebase/config'
 import { useAuth } from '../contexts/AuthContext'
 import CourseManager from '../components/CourseManager'
 import CoachProfile from '../components/CoachProfile'
+import StarEditor from '../components/StarEditor'
 import CoachReview from '../components/CoachReview'
 
 const STATUS_META = {
@@ -104,7 +105,8 @@ export default function Admin() {
   const [busyId, setBusyId] = useState(null)
   const [filter, setFilter] = useState('active')
   const [search, setSearch] = useState('')
-  const [tab, setTab] = useState('regs') // 'regs' | 'courses' | 'profile' | 'review'
+  const [params] = useSearchParams() // 主場球星頁會用 ?tab=profile 連過來
+  const [tab, setTab] = useState(params.get('tab') === 'profile' ? 'profile' : 'regs') // 'regs' | 'courses' | 'profile' | 'review'
 
   // 教練只撈自己課程的報名；系統管理員撈全部（Firestore Rules 也會把關）。
   // 過濾掉系統初始化用的 _bootstrap 文件。依賴 isStaff，身分變動才重抓。
@@ -237,7 +239,10 @@ export default function Admin() {
       {tab === 'courses' ? (
         <CourseManager />
       ) : tab === 'profile' ? (
-        <CoachProfile />
+        <>
+          <CoachProfile />
+          <StarEditor />
+        </>
       ) : tab === 'review' ? (
         <CoachReview />
       ) : (

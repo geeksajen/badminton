@@ -63,6 +63,15 @@
    - 完整的部署指令（例如 `npm run build` 與 `npm run deploy`）。
    - 如何在 GitHub 設定中開啟 Pages，以及部署完成後「報名網址」會長什麼樣子、要去哪裡找到它。
 3. **上線後檢查**：列出一份簡單的檢查清單，確認網站可以正常開啟、能註冊、能報名、且不會超出免費額度。
+## 主場球星（教練專區）
+
+- `/stars` 是全部教練，`/stars/{uid}` 是單一教練的個人頁，免登入。每位教練是一件背後印著名字與城市的球衣（`src/components/Jersey.jsx`，自己畫的 SVG，不用本人照片）。
+- 公開資料存在 `stars/{uid}`，和有電話、Email 的 `users/{uid}` 分開。教練在「教練後台 → 個人資料」勾選同意並按公開才會建立；取消公開就刪除；被停權時由管理員端一併刪除。
+- 欄位與上限在 `src/utils/stars.js`，必須和 `firestore.rules` 的 `validStar()` 一致（`npm test` 會檢查）。
+- 列表用 1 小時 LocalStorage 暫存；最前面那位每天輪替，不代表排名。
+- 還沒有教練公開時顯示 `SAMPLE_STARS` 範例，頁面上會標示。未經本人同意的真實教練不可寫進程式或網站。
+- 球衣上的字用 Google Fonts 的 Noto Sans TC（分段載入）；頁面標題用 `dela-gothic-subset.woff2`，改名要重新產生子集。
+
 ## 軍火庫與裝備庫
 
 - 裝備庫是靜態檔 `public/gear.json`，每支球拍、每雙球鞋一行，使用者只能從裡面挑，不能自己輸入型號。

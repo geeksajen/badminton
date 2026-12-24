@@ -1,0 +1,114 @@
+import { Link } from 'react-router-dom'
+import GearArt from './GearArt'
+import Jersey from './Jersey'
+import { BRANDS } from '../utils/gear'
+import { TYPES } from '../utils/playstyle'
+import { cityLine } from '../utils/stars'
+
+// 站在場中央的教練。列表頁最上方、教練個人頁和編輯預覽共用。
+export default function StarSpotlight({ star, venue, racket, headingLevel: Heading = 'h2', children }) {
+  const facts = [
+    star.cert && ['證照', star.cert],
+    star.years > 0 && ['教學', `${star.years} 年`],
+    star.skills.length > 0 && ['專長', star.skills.join('、')],
+  ].filter(Boolean)
+
+  return (
+    <article className="grid items-center gap-x-10 gap-y-6 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+      <div className="star-stage relative px-6 pt-2 sm:px-10 md:px-0 md:py-10">
+        <Jersey
+          key={star.id}
+          name={star.name}
+          city={cityLine(venue)}
+          kit={star.kit}
+          className="star-enter relative mx-auto block w-full max-w-[25rem]"
+        />
+      </div>
+
+      <div className="min-w-0 text-white">
+        {star.style && (
+          <p className="font-display text-xl text-[#ffd02e] sm:text-2xl">{TYPES[star.style].name}</p>
+        )}
+        <Heading className="mt-1 break-words text-4xl font-black leading-tight sm:text-5xl">
+          {star.name}
+          {star.sample && (
+            <span className="ml-3 inline-block rounded bg-white px-2 py-0.5 align-middle text-sm font-bold text-slate-900">
+              範例
+            </span>
+          )}
+        </Heading>
+        {star.motto && <p className="mt-2 text-lg font-medium sm:text-xl">「{star.motto}」</p>}
+
+        {star.honors.length > 0 && (
+          <ul aria-label="代表戰績" className="mt-6 border-t-2 border-white">
+            {star.honors.map((h, i) => (
+              <li key={i} className="border-b border-white/40 py-2.5 text-lg font-bold leading-snug">
+                {h}
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {(venue || racket) && (
+          <div className="mt-5 flex items-center gap-5">
+            {venue && (
+              <div className="min-w-0 flex-1">
+                <p className="text-sm text-emerald-100">主場</p>
+                <p className="text-lg font-bold leading-snug">{venue.name}</p>
+              </div>
+            )}
+            {racket && (
+              <div className="flex min-w-0 flex-1 items-center gap-3">
+                <GearArt
+                  kind="rackets"
+                  id={racket.id}
+                  color={star.racketColor}
+                  className="h-24 shrink-0"
+                />
+                <div className="min-w-0">
+                  <p className="text-sm text-emerald-100">主武器</p>
+                  <p className="break-words text-lg font-bold leading-snug">{racket.name}</p>
+                  <p className="text-sm">{BRANDS[racket.brand]}</p>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {facts.length > 0 && (
+          <dl className="mt-5 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5">
+            {facts.map(([k, v]) => (
+              <div key={k} className="contents">
+                <dt className="text-emerald-100">{k}</dt>
+                <dd className="font-medium">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        {children}
+      </div>
+    </article>
+  )
+}
+
+export function StarTile({ star, venue }) {
+  return (
+    <Link
+      to={`/stars/${star.id}`}
+      className="group block rounded-xl p-2 text-center text-white outline-none focus-visible:ring-2 focus-visible:ring-white"
+    >
+      <Jersey
+        name={star.name}
+        city={cityLine(venue)}
+        kit={star.kit}
+        className="mx-auto block w-full max-w-[15rem] transition-transform duration-200 group-hover:-translate-y-1.5 motion-reduce:transition-none"
+      />
+      <span className="mt-3 block text-lg font-bold leading-tight">
+        {star.name}
+        {star.sample && <span className="ml-1.5 text-sm font-medium">（範例）</span>}
+      </span>
+      {star.style && <span className="block text-[#ffd02e]">{TYPES[star.style].name}</span>}
+      {venue && <span className="mt-0.5 block text-sm text-emerald-100">{venue.name}</span>}
+    </Link>
+  )
+}
