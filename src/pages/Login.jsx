@@ -7,7 +7,7 @@ import { SITE_NAME } from '../site'
 const REASONS = {
   '/courses': '登入後就能報名課程，並追蹤繳費狀態。',
   '/': '登入後就能報名課程，並追蹤繳費狀態。',
-  '/arsenal': '登入後就能把球拍和球鞋排成自己的武器牆。',
+  '/arsenal': '登入後就能把球拍和球鞋加進自己的軍火庫。',
   '/quiz': '登入後，你的球友卡會存進帳號，換手機也看得到。',
   '/dashboard': '登入後可以查看報名紀錄、球友卡和軍火庫，也能申請成為教練。',
   '/admin': '登入教練帳號，管理你的課程和學員報名。',
@@ -61,7 +61,7 @@ export default function Login() {
       } else {
         await login(email.trim(), password)
       }
-      navigate(redirectTo, { replace: true })
+      navigate(redirectTo, { replace: true, state: from?.state })
     } catch (err) {
       setError(friendlyError(err.code))
     } finally {
@@ -74,7 +74,7 @@ export default function Login() {
     setSubmitting(true)
     try {
       await loginWithGoogle()
-      navigate(redirectTo, { replace: true })
+      navigate(redirectTo, { replace: true, state: from?.state })
     } catch (err) {
       setError(friendlyError(err.code))
     } finally {

@@ -83,15 +83,11 @@ export default function App() {
           <Route
             path="/arsenal"
             element={
-              <ProtectedRoute>
-                <Suspense
-                  fallback={
-                    <div className="py-20 text-center text-slate-400">載入軍火庫中…</div>
-                  }
-                >
-                  <Arsenal />
-                </Suspense>
-              </ProtectedRoute>
+              <Suspense
+                fallback={<div className="py-20 text-center text-slate-400">載入軍火庫中…</div>}
+              >
+                <Arsenal />
+              </Suspense>
             }
           />
           <Route
