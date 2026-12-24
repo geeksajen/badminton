@@ -16,11 +16,6 @@ export function isSystemAdmin(user) {
   return SYSTEM_ADMIN_EMAILS.includes(user.email.toLowerCase())
 }
 
-// ── 軍火庫的官網商品照 ────────────────────────────────────────
-// 照片直接引用品牌官網網址（public/gear-photos.json），尚未取得授權，先只給管理員看。
-// 'admin' 只有系統管理員看得到；'off' 全部關閉；'all' 所有人都看得到（取得授權後才用）。
-export const GEAR_PHOTOS = 'admin'
-
 // ── 教練申請狀態 ──────────────────────────────────────────────
 // none      尚未申請（一般使用者）
 // pending   已送出申請，等待系統管理員審核

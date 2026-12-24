@@ -15,6 +15,7 @@ import CoachProfile from '../components/CoachProfile'
 import StarRequests from '../components/StarRequests'
 import StarEditor from '../components/StarEditor'
 import CoachReview from '../components/CoachReview'
+import GearPhotoSwitch from '../components/GearPhotoSwitch'
 
 const STATUS_META = {
   pending: { label: '待繳費', cls: 'bg-amber-100 text-amber-700' },
@@ -36,6 +37,7 @@ const TAB_META = {
   profile: { title: '個人資料', desc: '維護你的顯示名稱、聯絡方式與專長介紹。' },
   review: { title: '教練審核', desc: '審核教練申請，可核准、拒絕或停權。（僅系統管理員）' },
   stars: { title: '球星頁申請', desc: '處理教練的認領、修改與下架申請。（僅系統管理員）' },
+  gear: { title: '軍火庫', desc: '決定軍火庫顯示官網照片或預設圖。（僅系統管理員）' },
 }
 
 function fmtDate(ts) {
@@ -221,7 +223,7 @@ export default function Admin() {
           'regs',
           'courses',
           'profile',
-          ...(isSystemAdmin ? ['review', 'stars'] : []),
+          ...(isSystemAdmin ? ['review', 'stars', 'gear'] : []),
         ].map((key) => (
           <button
             key={key}
@@ -249,6 +251,8 @@ export default function Admin() {
         <CoachReview />
       ) : tab === 'stars' ? (
         <StarRequests />
+      ) : tab === 'gear' ? (
+        <GearPhotoSwitch />
       ) : (
         <>
       {/* 統計卡片 */}

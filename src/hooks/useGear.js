@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { doc, updateDoc } from 'firebase/firestore'
 import { useAuth } from '../contexts/AuthContext'
 import { db } from '../firebase/config'
-import { GEAR_PHOTOS } from '../config'
 import { fetchCatalog, fetchPhotos, normalizeGear } from '../utils/gear'
+import { loadGearPhotosHidden, onGearPhotosHiddenChange } from '../utils/gearPhotoSwitch'
 
 export function useCatalog() {
   const [catalog, setCatalog] = useState(null)
@@ -27,10 +27,31 @@ export function useCatalog() {
   return { catalog, byId, error }
 }
 
-// 這件裝備的官網照片；沒有照片或沒有權限看就回傳 undefined。
+// 後台的「改用預設圖」開關。hidden 還沒讀到時是 null，畫面先顯示預設圖。
+export function useGearPhotosHidden() {
+  const [state, setState] = useState({ hidden: null, error: false })
+  useEffect(() => {
+    let alive = true
+    const load = () =>
+      loadGearPhotosHidden()
+        .then((hidden) => alive && setState({ hidden, error: false }))
+        .catch((err) => {
+          console.error('讀取裝備照片開關失敗', err)
+          if (alive) setState({ hidden: null, error: true })
+        })
+    load()
+    const off = onGearPhotosHiddenChange(load)
+    return () => {
+      alive = false
+      off()
+    }
+  }, [])
+  return state
+}
+
+// 這件裝備的官網照片；沒有照片，或後台改用預設圖時回傳 undefined。
 export function useGearPhoto(id, color) {
-  const { isSystemAdmin } = useAuth()
-  const enabled = GEAR_PHOTOS === 'all' || (GEAR_PHOTOS === 'admin' && isSystemAdmin)
+  const enabled = useGearPhotosHidden().hidden === false
   const [photos, setPhotos] = useState(null)
   useEffect(() => {
     if (!enabled) return undefined
