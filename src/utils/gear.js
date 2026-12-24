@@ -46,7 +46,7 @@ let catalogPromise = null
 // 靜態檔，不消耗 Firestore 讀取額度。
 export function fetchCatalog() {
   if (!catalogPromise) {
-    catalogPromise = fetch(`${import.meta.env.BASE_URL}gear.json`)
+    catalogPromise = fetch(`${import.meta.env.BASE_URL}gear.json?v=${__BUILD_ID__}`)
       .then((res) => {
         if (!res.ok) throw new Error(`gear.json ${res.status}`)
         return res.json()
@@ -65,7 +65,7 @@ let photosPromise = null
 // 每張圖是 { src, box, ratio, bg }，box 是裝備在照片裡的位置 [左, 上, 寬, 高]（比例）。
 export function fetchPhotos() {
   if (!photosPromise) {
-    photosPromise = fetch(`${import.meta.env.BASE_URL}gear-photos.json`)
+    photosPromise = fetch(`${import.meta.env.BASE_URL}gear-photos.json?v=${__BUILD_ID__}`)
       .then((res) => {
         if (!res.ok) throw new Error(`gear-photos.json ${res.status}`)
         return res.json()

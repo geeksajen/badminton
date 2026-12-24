@@ -6,4 +6,6 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   plugins: [react()],
   base: './',
+  // 資料檔網址帶上版本，網站更新後才不會拿到瀏覽器暫存的舊格式。
+  define: { __BUILD_ID__: JSON.stringify(Date.now().toString(36)) },
 })

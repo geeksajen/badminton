@@ -43,7 +43,8 @@ export function useGearPhoto(id, color) {
     }
   }, [enabled])
   const urls = enabled ? photos?.[id] : null
-  return urls?.[color] || urls?.['']
+  const photo = urls?.[color] || urls?.['']
+  return photo?.box ? photo : undefined
 }
 
 // 我的軍火庫。隨 users/{uid} 一起讀進來，不多花讀取；每次修改立刻寫回。
