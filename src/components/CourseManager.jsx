@@ -269,7 +269,7 @@ export default function CourseManager() {
         <p className="mt-0.5 text-xs text-slate-400">
           {editingId
             ? '修改後按「儲存變更」即可更新。'
-            : '填寫課程資訊後按「新增課程」，學員首頁立刻就能報名。'}
+            : '填寫課程資訊後按「新增課程」，學員立刻就能報名。'}
         </p>
 
         <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -306,7 +306,7 @@ export default function CourseManager() {
               <span className="mt-1 block text-xs text-slate-500">
                 {matchedVenue
                   ? `會顯示在球館地圖：${matchedVenue.name}`
-                  : '這個地點不在球館地圖上，課程仍可在首頁報名。'}
+                  : '這個地點不在球館地圖上，學員仍可在「課程報名」報名。'}
               </span>
             )}
           </Field>

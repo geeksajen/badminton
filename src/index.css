@@ -12,6 +12,17 @@ body {
   @apply bg-slate-50 text-slate-800 antialiased;
 }
 
+/* ── 手機版底部選單 ──
+   避開 iPhone 底部的橫條；頁尾多留一段，內容才不會被選單蓋住。 */
+.tab-bar {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+@media (max-width: 767px) {
+  .site-footer {
+    padding-bottom: calc(4rem + env(safe-area-inset-bottom));
+  }
+}
+
 /* ── 球館地圖標記 ── */
 .venue-pin,
 .venue-dot {
@@ -47,7 +58,7 @@ body {
 }
 
 /* ── 打法測驗標題字 ──
-   Dela Gothic One（SIL OFL）的子集，只含打法名稱、數值名稱、英數與測驗標題用字。
+   Dela Gothic One（SIL OFL）的子集，只含打法名稱、數值名稱、英數、測驗標題、站名與首頁標語用字。
    新增打法或改名時要重新產生，否則缺的字會退回系統字型。 */
 @font-face {
   font-family: 'Dela Gothic One';

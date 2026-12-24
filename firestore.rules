@@ -221,6 +221,32 @@ service cloud.firestore {
       allow write: if isSystemAdmin();
     }
 
+    // 球星頁每週瀏覽人數。不用登入就能 +1，但只能加在「這一週」、一次只能加 1；
+    // 只存人數，沒有任何訪客資料。只有教練本人和系統管理員讀得到。
+    match /star_views/{viewId} {
+      allow read: if isSystemAdmin()
+        || (request.auth != null && resource.data.star == request.auth.uid);
+      allow create: if validView(request.resource.data)
+        && request.resource.data.count == 1;
+      allow update: if validView(request.resource.data)
+        && request.resource.data.count == resource.data.count + 1;
+
+      // 台灣時間的週次，每週一 00:00 加 1（和 src/utils/stars.js 的 weekNumber 一致）。
+      function weekNow() {
+        return int((request.time.toMillis() + 288000000) / 604800000);
+      }
+      function validView(v) {
+        return v.keys().hasOnly(['star', 'week', 'count'])
+          && v.keys().hasAll(['star', 'week', 'count'])
+          && v.star is string
+          && v.count is int
+          && v.week == weekNow()
+          && viewId == string(v.week) + '_' + v.star
+          && (v.star.matches('c[0-9]{3}')
+            || exists(/databases/$(database)/documents/stars/$(v.star)));
+      }
+    }
+
     // 認領 / 修改 / 下架申請：不用登入就能送出，只有系統管理員讀得到。
     match /star_requests/{requestId} {
       allow create: if validRequest(request.resource.data);

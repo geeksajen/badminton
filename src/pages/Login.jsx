@@ -1,6 +1,17 @@
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
+import { SITE_NAME } from '../site'
+
+// 被帶來登入時，說明登入後可以做什麼。
+const REASONS = {
+  '/courses': '登入後就能報名課程，並追蹤繳費狀態。',
+  '/': '登入後就能報名課程，並追蹤繳費狀態。',
+  '/arsenal': '登入後就能把球拍和球鞋排成自己的武器牆。',
+  '/quiz': '登入後，你的球友卡會存進帳號，換手機也看得到。',
+  '/dashboard': '登入後可以查看報名紀錄、球友卡和軍火庫，也能申請成為教練。',
+  '/admin': '登入教練帳號，管理你的課程和學員報名。',
+}
 
 // 把 Firebase Auth 的錯誤碼轉成中文白話訊息。
 function friendlyError(code) {
@@ -75,10 +86,10 @@ export default function Login() {
     <div className="mx-auto mt-6 max-w-md">
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
         <h1 className="text-center text-2xl font-bold text-slate-800">
-          {isRegister ? '註冊新帳號' : '會員登入'}
+          {isRegister ? `加入${SITE_NAME}` : `登入${SITE_NAME}`}
         </h1>
-        <p className="mt-1 text-center text-sm text-slate-500">
-          {isRegister ? '建立帳號後即可報名課程' : '登入後即可報名與管理課程'}
+        <p className="mt-1 text-balance text-center text-sm text-slate-500">
+          {REASONS[from?.pathname] || '報名課程，保存你的球友卡和軍火庫。'}
         </p>
 
         {error && (

@@ -5,7 +5,7 @@ import { BRANDS } from '../utils/gear'
 import { TYPES } from '../utils/playstyle'
 import { cityLine } from '../utils/stars'
 
-// 站在場中央的教練。列表頁最上方、教練個人頁和編輯預覽共用。
+// 站在場中央的教練。教練個人頁和編輯預覽共用。
 export default function StarSpotlight({ star, venue, racket, headingLevel: Heading = 'h2', children }) {
   const place = venue?.name || star.place
   const facts = [

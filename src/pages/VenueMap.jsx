@@ -180,8 +180,8 @@ export default function VenueMap() {
 
   return (
     <div>
-      <h1 className="text-xl font-bold text-slate-800">球館地圖</h1>
-      <p className="mt-0.5 text-sm text-slate-500">
+      <h1 className="text-2xl font-bold text-slate-800">球館地圖</h1>
+      <p className="mt-1 text-sm text-slate-500">
         雙北、桃園的運動中心與民營羽球館。標有數字的球館有課程可以報名。
       </p>
 
@@ -343,8 +343,8 @@ export default function VenueMap() {
       {unmatched.length > 0 && (
         <p className="mt-4 text-sm text-slate-500">
           另有 {unmatched.length} 堂課的地點還沒對應到球館，可到
-          <Link to="/" className="mx-1 font-semibold text-brand-700">
-            首頁
+          <Link to="/courses" className="mx-1 font-semibold text-brand-700">
+            課程報名
           </Link>
           查看。
         </p>
@@ -472,7 +472,7 @@ function VenueDetail({ venue, courses, onClose }) {
                   </div>
                 </div>
                 <Link
-                  to={`/?q=${encodeURIComponent(c.title || '')}`}
+                  to={`/courses?q=${encodeURIComponent(c.title || '')}`}
                   className="rounded-lg bg-brand-600 px-3 py-2 text-sm font-semibold text-white hover:bg-brand-700"
                 >
                   {remaining > 0 ? '前往報名' : '查看課程'}

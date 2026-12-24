@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import {
   collection,
   doc,
@@ -173,6 +174,7 @@ export default function Dashboard() {
       {/* 成為教練：申請 / 審核狀態（系統管理員不顯示） */}
       <CoachApplyCard />
 
+      <h2 className="mb-3 mt-8 text-lg font-bold text-slate-800">我報名的課程</h2>
       {!loading && !error && registrations.length > 0 && (
         <div className="mb-5 grid grid-cols-3 gap-3">
           <SummaryChip label="進行中" value={summary.active} tone="slate" />
@@ -191,7 +193,11 @@ export default function Dashboard() {
         </div>
       ) : registrations.length === 0 ? (
         <div className="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-12 text-center text-slate-500">
-          你還沒有報名任何課程，快回首頁挑一堂吧！
+          你還沒有報名任何課程，
+          <Link to="/courses" className="font-semibold text-brand-700 underline">
+            挑一堂課
+          </Link>
+          吧！
         </div>
       ) : (
         <div className="space-y-3">

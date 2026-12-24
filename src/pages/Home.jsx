@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   collection,
   doc,
@@ -23,9 +23,11 @@ import { fetchCourses } from '../utils/courses'
 import { isEnded, taipeiNow } from '../utils/schedule'
 import CourseCard from '../components/CourseCard'
 
-export default function Home() {
+// 首頁（/）和課程報名頁（/courses）共用同一份課程列表。
+export default function Home({ coursesOnly = false }) {
   const { user } = useAuth()
   const navigate = useNavigate()
+  const { pathname, search: urlQuery } = useLocation()
 
   const [allCourses, setCourses] = useState([])
   const [loading, setLoading] = useState(true)
@@ -33,9 +35,11 @@ export default function Home() {
   const [fromCache, setFromCache] = useState(false)
   const [registeringId, setRegisteringId] = useState(null)
   const [toast, setToast] = useState(null) // { type, msg }
-  // 從球館地圖點「前往報名」過來時，用網址的 ?q= 帶入關鍵字。
+  // 從球館地圖、球星頁或測驗點「前往報名」過來時，用網址的 ?q= 帶入關鍵字。
   const [searchParams] = useSearchParams()
-  const [search, setSearch] = useState(searchParams.get('q') || '')
+  const keyword = searchParams.get('q') || ''
+  const [search, setSearch] = useState(keyword)
+  useEffect(() => setSearch(keyword), [keyword])
   const [onlyAvailable, setOnlyAvailable] = useState(false)
   const [registeredIds, setRegisteredIds] = useState([]) // 我已報名（有效）的 course_id
 
@@ -132,7 +136,7 @@ export default function Home() {
   const handleRegister = async (course) => {
     // 未登入 → 導向登入頁
     if (!user) {
-      navigate('/login', { state: { from: { pathname: '/' } } })
+      navigate('/login', { state: { from: { pathname, search: urlQuery } } })
       return
     }
 
@@ -256,46 +260,66 @@ export default function Home() {
     0,
   )
 
+  const Heading = coursesOnly ? 'h1' : 'h2'
+
   return (
     <div>
-      {/* Hero 橫幅 */}
-      <div className="mb-6 overflow-hidden rounded-3xl bg-gradient-to-br from-brand-600 to-emerald-500 px-6 py-8 text-white shadow-sm sm:px-10 sm:py-10">
-        <div className="inline-flex items-center gap-2 rounded-full bg-white/20 px-3 py-1 text-xs font-semibold backdrop-blur">
-          🏸 線上即時報名
-        </div>
-        <h1 className="mt-3 text-2xl font-bold sm:text-3xl">
-          找到適合你的羽球課程
-        </h1>
-        <p className="mt-2 max-w-xl text-sm text-white/90">
-          初階到進階一站搞定，登入後即可線上報名、追蹤繳費狀態。
-          {courses.length > 0 && (
-            <span className="ml-1 font-semibold">
-              目前 {courses.length} 堂課、尚有 {totalRemaining} 個名額。
+      {!coursesOnly && (
+        <>
+          <section className="relative mb-6 overflow-hidden rounded-3xl bg-[#0d5a45] px-6 py-9 text-white sm:px-10 sm:py-14">
+            <CourtLines />
+            <div className="relative max-w-sm">
+              <h1 className="font-display text-4xl leading-tight sm:text-5xl">
+                上場前，<br />
+                先來主場。
+              </h1>
+              <p className="mt-4 text-balance leading-relaxed">
+                找課程、查球館、認識教練，再測出你的打法。打羽球需要的，都在這裡。
+              </p>
+              <div className="mt-6 flex flex-wrap gap-3">
+                <Link
+                  to="/courses"
+                  className="rounded-lg bg-[#ffd02e] px-5 py-3 font-bold text-slate-900 hover:bg-[#ffdc5e]"
+                >
+                  線上報名課程
+                </Link>
+                <Link
+                  to="/map"
+                  className="rounded-lg border-2 border-white px-5 py-3 font-bold hover:bg-white hover:text-slate-900"
+                >
+                  找附近球館
+                </Link>
+              </div>
+            </div>
+          </section>
+
+          <Link
+            to="/quiz"
+            className="mb-8 flex items-center justify-between gap-4 rounded-2xl bg-[#8f2412] px-5 py-4 text-white transition hover:bg-[#a52d18]"
+          >
+            <span>
+              <span className="font-display block text-xl">羽球打法測驗</span>
+              <span className="mt-1 block text-sm">
+                你是後場重砲，還是網前刺客？回答 8 題，拿一張自己的球友卡。
+              </span>
             </span>
-          )}
-        </p>
-      </div>
+            <span className="shrink-0 rounded-lg bg-white px-3 py-2 text-sm font-bold text-slate-900">
+              開始
+            </span>
+          </Link>
+        </>
+      )}
 
-      <Link
-        to="/quiz"
-        className="mb-8 flex items-center justify-between gap-4 rounded-2xl bg-[#8f2412] px-5 py-4 text-white transition hover:bg-[#a52d18]"
-      >
-        <span>
-          <span className="font-display block text-xl">羽球打法測驗</span>
-          <span className="mt-1 block text-sm">
-            你是後場重砲，還是網前刺客？回答 8 題，拿一張自己的球友卡。
-          </span>
-        </span>
-        <span className="shrink-0 rounded-lg bg-white px-3 py-2 text-sm font-bold text-slate-900">
-          開始
-        </span>
-      </Link>
-
-      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mb-4 flex items-start justify-between gap-3 sm:items-center">
         <div>
-          <h2 className="text-xl font-bold text-slate-800">課程列表</h2>
+          <Heading className={(coursesOnly ? 'text-2xl' : 'text-xl') + ' font-bold text-slate-800'}>
+            {coursesOnly ? '課程報名' : '近期課程'}
+          </Heading>
           <p className="mt-0.5 text-sm text-slate-500">
-            選擇喜歡的課程，登入後即可線上報名。
+            {courses.length > 0
+              ? `目前 ${courses.length} 堂課、尚有 ${totalRemaining} 個名額。`
+              : '從初階到進階，選一堂適合你的課。'}
+            {user ? '報名後可以在個人專區追蹤繳費。' : '登入後就能線上報名、追蹤繳費。'}
             {fromCache && (
               <span className="ml-1 text-slate-400">（顯示暫存資料）</span>
             )}
@@ -303,7 +327,7 @@ export default function Home() {
         </div>
         <button
           onClick={() => loadCourses(true)}
-          className="shrink-0 self-start rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 sm:self-auto"
+          className="shrink-0 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
         >
           重新整理
         </button>
@@ -373,5 +397,23 @@ export default function Home() {
         </div>
       )}
     </div>
+  )
+}
+
+// 首頁橫幅右側的球場線（裝飾用）。
+function CourtLines() {
+  return (
+    <svg
+      viewBox="0 0 400 400"
+      aria-hidden="true"
+      className="absolute -right-48 top-0 h-full overflow-visible opacity-20 sm:-right-6 sm:opacity-100"
+    >
+      <g transform="translate(215 200) rotate(24)" fill="none" stroke="#fff" strokeWidth="4">
+        <rect x="-122" y="-268" width="244" height="536" fill="#11694f" />
+        <path d="M-104-268v536M104-268v536M-122-237h244M-122 237h244M-122-79h244M-122 79h244M0-268v189M0 79v189" />
+        <path d="M-140 0h280" strokeWidth="8" />
+      </g>
+      <circle cx="262" cy="128" r="17" fill="#ffd02e" />
+    </svg>
   )
 }

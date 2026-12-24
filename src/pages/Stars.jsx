@@ -5,12 +5,15 @@ import { PhotoField } from '../components/PhotoLinks'
 import StarPoster from '../components/StarPoster'
 import StarRequest from '../components/StarRequest'
 import StarSpotlight, { StarTile } from '../components/StarSpotlight'
+import { ViewCount } from '../components/StarViews'
 import { useAuth } from '../contexts/AuthContext'
 import { useCatalog } from '../hooks/useGear'
+import { setPageTitle } from '../site'
 import { fetchCourses } from '../utils/courses'
 import { isEnded, taipeiNow } from '../utils/schedule'
-import { leadPool, starOfDay } from '../utils/stars'
+import { dailyOrder } from '../utils/stars'
 import { fetchAllStars, hideCoach } from '../utils/starsStore'
+import { countView } from '../utils/starViews'
 import { directionsUrl, fetchVenues } from '../utils/venues'
 
 const CITIES = ['臺北市', '新北市', '桃園市']
@@ -45,6 +48,11 @@ export default function Stars() {
 
   const venueById = useMemo(() => new Map(venues.map((v) => [v.id, v])), [venues])
   const shared = { venueById, racketById: byId }
+
+  const starName = stars?.find((s) => s.id === id)?.name
+  useEffect(() => {
+    setPageTitle(starName ? `${starName}・主場球星` : '主場球星')
+  }, [starName])
 
   let content
   if (error) {
@@ -85,12 +93,12 @@ function Notice({ children }) {
 function Lineup({ stars, venueById, racketById }) {
   const [city, setCity] = useState('')
   const [query, setQuery] = useState('')
-  const lead = starOfDay(leadPool(stars), taipeiNow().slice(0, 10))
+  const ordered = useMemo(() => dailyOrder(stars, taipeiNow().slice(0, 10)), [stars])
   const cityOf = (s) => venueById.get(s.venueId)?.city || s.city || ''
   const hasListed = stars.some((s) => s.listed)
 
   const q = query.trim().toLowerCase()
-  const shown = stars.filter((s) => {
+  const shown = ordered.filter((s) => {
     if (city && cityOf(s) !== city) return false
     const place = venueById.get(s.venueId)?.name || s.place || ''
     return `${s.name} ${place} ${s.bio}`.toLowerCase().includes(q)
@@ -98,43 +106,22 @@ function Lineup({ stars, venueById, racketById }) {
 
   return (
     <>
-      <header className="mb-8 text-white">
+      <header className="text-white">
         <h1 className="font-display text-5xl leading-none sm:text-7xl">主場球星</h1>
         <p className="mt-4 max-w-xl text-lg">
           每位教練都有一座主場，和一張自己的球星海報。
         </p>
       </header>
 
-      {lead && (
-        <StarSpotlight
-          star={lead}
-          venue={venueById.get(lead.venueId)}
-          racket={racketById.get(lead.racket)}
-        >
-          <Link
-            to={`/stars/${lead.id}`}
-            className="mt-6 inline-block rounded-lg bg-white px-5 py-3 font-bold text-slate-900 hover:bg-emerald-50"
-          >
-            看 {lead.name} 的個人頁
-          </Link>
-        </StarSpotlight>
-      )}
-
-      <section className="mt-14 border-t-2 border-white pt-6 text-white">
-        <h2 className="text-2xl font-black">全部球星</h2>
-        {hasListed && (
-          <p className="mt-2 max-w-2xl">
-            部分教練的資料整理自公開網頁，尚未由本人認領，也不代表已在本站開課。教練可以在自己的頁面認領，或要求修改、下架。
-          </p>
-        )}
-        <div className="mt-5 flex flex-wrap items-center gap-2">
+      <section aria-label="全部教練" className="mt-6 text-white">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           {['', ...CITIES].map((c) => (
             <button
               key={c}
               onClick={() => setCity(c)}
               aria-pressed={city === c}
               className={
-                'rounded-lg border-2 border-white px-3.5 py-2 font-bold ' +
+                'rounded-lg border-2 border-white px-2 py-2 text-sm font-bold sm:px-3.5 sm:text-base ' +
                 (city === c ? 'bg-white text-slate-900' : 'hover:bg-white/10')
               }
             >
@@ -150,10 +137,15 @@ function Lineup({ stars, venueById, racketById }) {
             className="w-full rounded-lg bg-white px-3.5 py-2.5 text-base text-slate-900 outline-none focus:ring-2 focus:ring-[#ffd02e] sm:ml-auto sm:w-56"
           />
         </div>
+        {hasListed && (
+          <p className="mt-4 text-sm">
+            部分教練的資料整理自公開網頁，尚未由本人認領，也不代表已在本站開課。教練可以在自己的頁面認領，或要求修改、下架。
+          </p>
+        )}
         {shown.length === 0 ? (
           <p className="py-14 text-center">沒有符合的教練，換個關鍵字試試。</p>
         ) : (
-          <ul className="mt-6 grid grid-cols-2 gap-x-3 gap-y-8 md:grid-cols-4">
+          <ul className="-mx-2 mt-4 grid grid-cols-2 gap-x-3 gap-y-8 md:grid-cols-4">
             {shown.map((s) => (
               <li key={s.id}>
                 <StarTile star={s} venue={venueById.get(s.venueId)} />
@@ -188,7 +180,15 @@ function Invite() {
 }
 
 function Profile({ star, onHidden, venueById, racketById }) {
+  const { user, isSystemAdmin, loading } = useAuth()
   const venue = venueById.get(star.venueId)
+  const isOwner = user?.uid === star.id
+
+  // 教練看自己的頁面、管理員巡頁面都不算瀏覽。
+  useEffect(() => {
+    if (!loading && !isOwner && !isSystemAdmin) countView(star.id)
+  }, [loading, isOwner, isSystemAdmin, star.id])
+
   return (
     <>
       <Link to="/stars" className="font-medium text-white underline underline-offset-4">
@@ -204,6 +204,7 @@ function Profile({ star, onHidden, venueById, racketById }) {
           <ShareButton name={star.name} />
         </StarSpotlight>
       </div>
+      {(isOwner || isSystemAdmin) && <ViewCount id={star.id} className="mt-8 max-w-md" />}
 
       <div className="mt-12 grid gap-10 border-t-2 border-white pt-8 text-white md:grid-cols-2">
         <section>
@@ -330,7 +331,7 @@ function Courses({ star }) {
                 {left > 0 ? `剩 ${left} 位` : '已額滿'}
               </span>
               <Link
-                to={`/?q=${encodeURIComponent(c.title || '')}`}
+                to={`/courses?q=${encodeURIComponent(c.title || '')}`}
                 className="shrink-0 rounded-lg bg-brand-700 px-4 py-2 text-sm font-bold text-white hover:bg-brand-600"
               >
                 {left > 0 ? '前往報名' : '查看課程'}
