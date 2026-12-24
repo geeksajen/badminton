@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import GearArt from './GearArt'
+import { RacketArt } from './GearArt'
 import Jersey from './Jersey'
 import { BRANDS } from '../utils/gear'
 import { TYPES } from '../utils/playstyle'
@@ -59,12 +59,10 @@ export default function StarSpotlight({ star, venue, racket, headingLevel: Headi
             )}
             {racket && (
               <div className="flex min-w-0 flex-1 items-center gap-3">
-                <GearArt
-                  kind="rackets"
-                  id={racket.id}
-                  color={star.racketColor}
-                  className="h-24 shrink-0"
-                />
+                {/* 官網照片是淺色底，放在深綠場地上會變暗，這裡固定用插圖 */}
+                <div className="h-24 shrink-0" style={{ aspectRatio: 84 / 316 }}>
+                  <RacketArt color={star.racketColor} />
+                </div>
                 <div className="min-w-0">
                   <p className="text-sm text-emerald-100">主武器</p>
                   <p className="break-words text-lg font-bold leading-snug">{racket.name}</p>
