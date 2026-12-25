@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-24",
+ "updated": "2026-12-25",
  "venues": [
   {
    "id": "gov-10271",
@@ -11,9 +11,11 @@
    "lat": 25.054827,
    "lng": 121.521412,
    "phone": "02-25811060",
-   "fee": "週一至週五 06:00~18:00 每小時每球場300元 / 18:00~22:00 每小時每球場500元 週六及週日 (或國定假日) 06:00~12:00 每小時每球場300元 / 12:00~22:00 每小時每球場500元",
+   "fee": "離峰 300 元、尖峰 500 元（每面每小時）。尖峰：平日 18:00–22:00、假日 12:00–22:00",
    "hours": "06:00–22:00",
-   "url": "https://iplay.sports.gov.tw/GymInfo/Index/10271"
+   "url": "https://cssc.cyc.org.tw/",
+   "price": "300–500 元/時",
+   "official": true
   },
   {
    "id": "gov-9627",
@@ -25,9 +27,11 @@
    "lat": 25.038203,
    "lng": 121.519306,
    "phone": "02-23961000",
-   "fee": "【平日】 離峰AM06:00-PM18:00：300元 / 小時 尖峰PM18:00-PM22:00：500元 / 小時 【假日】 離峰AM06:00-PM12:00：300元 / 小時 尖峰PM12:00-PM22:00：500元 / 小時 球具租借：50元/拍 *羽球請自備",
+   "fee": "離峰 300 元、尖峰 500 元（每面每小時）。尖峰：平日 18:00–22:00、假日 12:00–22:00",
    "hours": "06:00–22:00",
-   "url": "https://iplay.sports.gov.tw/GymInfo/Index/9627"
+   "url": "https://wsjjsc.com.tw/",
+   "price": "300–500 元/時",
+   "official": true
   },
   {
    "id": "gov-7730",
@@ -40,7 +44,8 @@
    "lng": 121.566553,
    "phone": "02-87861911",
    "hours": "06:00–22:00",
-   "url": "https://iplay.sports.gov.tw/GymInfo/Index/7730"
+   "url": "https://xysc.teamxports.com/",
+   "official": true
   },
   {
    "id": "gov-14619",
@@ -52,9 +57,11 @@
    "lat": 25.078292,
    "lng": 121.575201,
    "phone": "02-26562869",
-   "fee": "離峰時段，每面300元/小時；尖峰時段，每面500元/小時",
+   "fee": "離峰 300 元、尖峰 500 元（每面每小時）",
    "hours": "06:00–22:00",
-   "url": "https://iplay.sports.gov.tw/GymInfo/Index/14619"
+   "url": "https://nhsc.cyc.org.tw/",
+   "price": "300–500 元/時",
+   "official": true
   },
   {
    "id": "gov-23875",
@@ -66,7 +73,8 @@
    "lat": 25.067446,
    "lng": 121.596648,
    "phone": "02-27951166",
-   "url": "https://iplay.sports.gov.tw/GymInfo/Index/23875"
+   "url": "https://www.tsc.taipei/",
+   "official": true
   },
   {
    "id": "pv-457",
@@ -82,7 +90,9 @@
    "fee": "450元/小時",
    "hours": "平日15:00-22:00；假日、寒暑假09:00-22:00",
    "verified": true,
-   "url": "https://btresort.metro.taipei/cp.aspx?n=910BEAFDA672E836"
+   "url": "https://btresort.metro.taipei/cp.aspx?n=910BEAFDA672E836",
+   "price": "450 元/時",
+   "official": true
   },
   {
    "id": "gov-8042",
@@ -94,9 +104,11 @@
    "lat": 25.116898,
    "lng": 121.509696,
    "phone": "02-28202880",
-   "fee": "平日白天時段：06:00~18:00 300元/小時 平日夜間時段：18:00~22:00 500元/小時 周六、日白天時段：06:00~12:00 300元/小時 周六、日夜間時段：12:00~22:00 500元/小時",
+   "fee": "離峰 300 元、尖峰 500 元（每面每小時）。尖峰：平日 18:00–22:00、假日 12:00–22:00",
    "hours": "06:00–22:00",
-   "url": "https://iplay.sports.gov.tw/GymInfo/Index/8042"
+   "url": "https://www.btsport.org.tw/",
+   "price": "300–500 元/時",
+   "official": true
   },
   {
    "id": "gov-10274",
@@ -109,7 +121,8 @@
    "lng": 121.581853,
    "phone": "02-26532279",
    "hours": "06:00–22:00",
-   "url": "https://iplay.sports.gov.tw/GymInfo/Index/10274"
+   "url": "https://ngsc.cyc.org.tw/",
+   "official": true
   },
   {
    "id": "gov-10079",
@@ -121,9 +134,11 @@
    "lat": 25.089359,
    "lng": 121.52154,
    "phone": "02-28806066",
-   "fee": "離峰 300元/小時（平日06:00-18:00、假日06:00-12:00）；尖峰 500元/小時（平日18:00-22:00、假日12:00-22:00）",
+   "fee": "離峰 300 元、尖峰 500 元（每面每小時）。尖峰：平日 18:00–22:00、假日 12:00–22:00",
    "hours": "06:00–22:00",
-   "url": "https://iplay.sports.gov.tw/GymInfo/Index/10079"
+   "url": "https://www.slsc-taipei.org/",
+   "price": "300–500 元/時",
+   "official": true
   },
   {
    "id": "gov-10272",
@@ -135,9 +150,11 @@
    "lat": 25.06527,
    "lng": 121.516348,
    "phone": "02-25920055",
-   "fee": "離峰時間－每面300元／小時 尖峰時間－每面500元／小時",
+   "fee": "離峰 300 元、尖峰 500 元（每面每小時）",
    "hours": "06:00–22:00",
-   "url": "https://iplay.sports.gov.tw/GymInfo/Index/10272"
+   "url": "https://dtsc-wdyg.com.tw/",
+   "price": "300–500 元/時",
+   "official": true
   },
   {
    "id": "gov-14297",
@@ -151,7 +168,8 @@
    "phone": "02-23770300",
    "courts": 8,
    "hours": "06:00–22:00",
-   "url": "https://iplay.sports.gov.tw/GymInfo/Index/14297"
+   "url": "https://www.daansports.com.tw/",
+   "official": true
   },
   {
    "id": "gov-9686",
@@ -164,7 +182,8 @@
    "lng": 121.559687,
    "phone": "02-22308268",
    "hours": "06:00–22:00",
-   "url": "https://iplay.sports.gov.tw/GymInfo/Index/9686"
+   "url": "https://wssc.cyc.org.tw/",
+   "official": true
   },
   {
    "id": "gov-12665",
@@ -191,7 +210,8 @@
    "lng": 121.506751,
    "phone": "02-23759900",
    "hours": "06:00–22:00",
-   "url": "https://iplay.sports.gov.tw/GymInfo/Index/8100"
+   "url": "https://whsc.com.tw/",
+   "official": true
   },
   {
    "id": "pv-432",
@@ -221,7 +241,6 @@
    "lat": 25.054489,
    "lng": 121.488359,
    "phone": "02-89720079",
-   "fee": "尖峰時段：每面 490 元 / 時 離峰時段：每面 290 元 / 時 球拍租借 兩拍 / 80 元 ( 羽球為消耗品恕不提供 )",
    "hours": "06:00–22:00",
    "url": "https://iplay.sports.gov.tw/GymInfo/Index/16710"
   },
@@ -235,9 +254,11 @@
    "lat": 24.993389,
    "lng": 121.489143,
    "phone": "02-22429222",
-   "fee": "尖峰時段：490元/時/面 離峰時段：290元/時/面 球 拍：30元/支 球 具：50元/2拍",
+   "fee": "離峰 300 元、尖峰 500 元（每面每小時）。尖峰：平日 18:00–22:00、假日 12:00–22:00",
    "hours": "06:00–22:00",
-   "url": "https://iplay.sports.gov.tw/GymInfo/Index/16721"
+   "url": "https://www.zhsc.com.tw/",
+   "price": "300–500 元/時",
+   "official": true
   },
   {
    "id": "gov-16723",
@@ -250,7 +271,10 @@
    "lng": 121.457216,
    "phone": "02-22615999",
    "hours": "06:00–22:00",
-   "url": "https://iplay.sports.gov.tw/GymInfo/Index/16723"
+   "url": "https://www.tcsports.com.tw/",
+   "price": "300–500 元/時",
+   "fee": "離峰 300 元、尖峰 500 元（每面每小時）。尖峰：平日 18:00–22:00、假日 12:00–22:00",
+   "official": true
   },
   {
    "id": "gov-28676",
@@ -262,7 +286,8 @@
    "lat": 24.967259,
    "lng": 121.542515,
    "phone": "02-66371800",
-   "url": "https://iplay.sports.gov.tw/GymInfo/Index/28676"
+   "url": "https://www.xdsports.com.tw/",
+   "official": true
   },
   {
    "id": "gov-20269",
@@ -274,10 +299,13 @@
    "lat": 25.039576,
    "lng": 121.448348,
    "phone": "02-29945273",
-   "fee": "離峰時段：每面290元/時（平日06:00-18:00,例假日 06:00-12:00） 尖峰時段：每面490元/時（平日18:00-22:00,例假日 12:00-22:00）",
+   "fee": "離峰 290 元、尖峰 490 元（每面每小時）。尖峰：平日 18:00–22:00、假日 12:00–22:00",
    "hours": "06:00–22:00",
    "url": "https://www.xzsports.com.tw/",
-   "notice": "整修休館中：2026/10/31 後全館暫停開放，重新開放時間請看官網。"
+   "notice": "整修休館中：2026/10/31 後全館暫停開放，重新開放時間請看官網。",
+   "price": "290–490 元/時",
+   "official": true,
+   "closed": true
   },
   {
    "id": "gov-17888",
@@ -289,9 +317,12 @@
    "lat": 25.02258,
    "lng": 121.457585,
    "phone": "02-22588886",
-   "fee": "離峰時段：290元/時/面 尖峰時段：490元/時/面 球 拍：30元/支 球 具：50元/2拍",
+   "fee": "離峰 300 元、尖峰 500 元（每面每小時）。尖峰：平日 18:00–22:00、假日 12:00–22:00",
    "hours": "06:00–22:00",
-   "url": "https://iplay.sports.gov.tw/GymInfo/Index/17888"
+   "url": "https://www.bqsports.com.tw/",
+   "price": "300–500 元/時",
+   "courts": 6,
+   "official": true
   },
   {
    "id": "gov-25919",
@@ -315,9 +346,11 @@
    "lat": 25.004203,
    "lng": 121.423352,
    "phone": "02-26819966",
-   "fee": "離峰時段：290元/時/面 尖峰時段：490元/時/面 器材租借：球拍30元/支 (球需自備)",
+   "fee": "離峰 290 元、尖峰 490 元（每面每小時）",
    "hours": "06:00–22:00",
-   "url": "https://iplay.sports.gov.tw/GymInfo/Index/20878"
+   "url": "https://www.ntcslsports.com.tw/",
+   "price": "290–490 元/時",
+   "official": true
   },
   {
    "id": "gov-22424",
@@ -329,10 +362,13 @@
    "lat": 25.003104,
    "lng": 121.524177,
    "phone": "02-22318989",
-   "fee": "羽球場(一面) 尖峰時段(平日18:00-22:00、假日12:00-22:00) 490元/時 離峰時段(平日06:00-18:00、假日06:00-12:00) 290元/時 租借服務：羽球拍：50元/支、羽球(購買)：30元/顆",
+   "fee": "離峰 290 元、尖峰 490 元（每面每小時）。尖峰：平日 18:00–22:00、假日 12:00–22:00",
    "hours": "06:00–22:00",
-   "url": "https://iplay.sports.gov.tw/GymInfo/Index/22424",
-   "notice": "整修休館：預定 2026/12/13 起休館約 150 天，出發前請先查詢。"
+   "url": "https://yhcsc.cyc.org.tw/",
+   "notice": "整修休館：預定 2026/12/13 起休館約 150 天，出發前請先查詢。",
+   "price": "290–490 元/時",
+   "official": true,
+   "closed": true
   },
   {
    "id": "gov-22425",
@@ -344,10 +380,12 @@
    "lat": 25.06541,
    "lng": 121.657705,
    "phone": "02-86915691",
-   "fee": "離峰時段：290元 尖峰時段：490元",
+   "fee": "離峰 290 元、尖峰 490 元",
    "hours": "06:00–22:00",
    "url": "https://iplay.sports.gov.tw/GymInfo/Index/22425",
-   "notice": "整修休館：預定 2026/10/11 起休館約 150 天，出發前請先查詢。"
+   "notice": "整修休館：預定 2026/10/11 起休館約 150 天，出發前請先查詢。",
+   "price": "290–490 元/時",
+   "closed": true
   },
   {
    "id": "gov-20249",
@@ -359,9 +397,11 @@
    "lat": 25.056832,
    "lng": 121.433424,
    "phone": "02-22968860",
-   "fee": "尖峰時段：490元/時 離峰時段：290元/時 球具租用：羽球20元/顆、50元/1拍1球、80元/2拍1球",
+   "fee": "離峰 300 元、尖峰 500 元（每面每小時）。尖峰：平日 18:00–22:00、假日 12:00–22:00",
    "hours": "06:00–22:00",
-   "url": "https://iplay.sports.gov.tw/GymInfo/Index/20249"
+   "url": "https://wstscsc.com.tw/",
+   "price": "300–500 元/時",
+   "official": true
   },
   {
    "id": "gov-16742",
@@ -374,7 +414,10 @@
    "lng": 121.443165,
    "phone": "02-26261891",
    "hours": "06:00–22:00",
-   "url": "https://iplay.sports.gov.tw/GymInfo/Index/16742"
+   "url": "https://wstssc.com.tw/",
+   "price": "300–500 元/時",
+   "fee": "離峰 300 元、尖峰 500 元（每面每小時）。尖峰：平日 18:00–22:00、假日 12:00–22:00",
+   "official": true
   },
   {
    "id": "gov-16700",
@@ -387,7 +430,10 @@
    "lng": 121.462398,
    "phone": "02-22810338",
    "hours": "06:00–22:00",
-   "url": "https://iplay.sports.gov.tw/GymInfo/Index/16700"
+   "url": "https://lzsc.chanchao.com.tw/",
+   "price": "300–500 元/時",
+   "fee": "離峰 300 元、尖峰 500 元（每面每小時）。尖峰：平日 18:00–22:00、假日 12:00–22:00",
+   "official": true
   },
   {
    "id": "pv-421",
@@ -437,7 +483,8 @@
    "courts": 9,
    "booking": "LINE @863cgdfs 或電話",
    "verified": true,
-   "url": "https://www.flyer.com.tw/"
+   "url": "https://www.flyer.com.tw/",
+   "official": true
   },
   {
    "id": "pv-429",
@@ -513,9 +560,11 @@
    "lat": 24.964253,
    "lng": 121.215634,
    "phone": "03-4951930",
-   "fee": "尖峰時段（平日18-22、假日06-22）：300元/時/場 離峰時段（平日06-18）：200元/時/場",
+   "fee": "離峰 200 元、尖峰 300 元（每面每小時）。尖峰：平日 18:00–22:00、假日 06:00–22:00",
    "hours": "06:00–22:00",
-   "url": "https://iplay.sports.gov.tw/GymInfo/Index/24207"
+   "url": "https://zlcsc.cyc.org.tw/",
+   "price": "200–300 元/時",
+   "official": true
   },
   {
    "id": "gov-30126",
@@ -527,7 +576,8 @@
    "lat": 24.959808,
    "lng": 121.293558,
    "phone": "03-2753363",
-   "url": "https://iplay.sports.gov.tw/GymInfo/Index/30126"
+   "url": "https://bdcsc.cyc.org.tw/",
+   "official": true
   },
   {
    "id": "gov-25661",
@@ -540,7 +590,11 @@
    "lng": 121.209293,
    "phone": "03-4396175",
    "hours": "06:00–22:00",
-   "url": "https://iplay.sports.gov.tw/GymInfo/Index/25661"
+   "url": "https://pzsc.chanchao.com.tw/",
+   "price": "200–300 元/時",
+   "fee": "離峰 200 元、尖峰 300 元（每面每小時）。尖峰：平日 18:00–22:00、假日 06:00–22:00",
+   "courts": 8,
+   "official": true
   },
   {
    "id": "gov-23910",
@@ -553,7 +607,8 @@
    "lng": 121.320793,
    "phone": "03-3395877",
    "hours": "06:00–22:00",
-   "url": "https://iplay.sports.gov.tw/GymInfo/Index/23910"
+   "url": "https://tycsc.cyc.org.tw/",
+   "official": true
   },
   {
    "id": "gov-30825",
@@ -577,7 +632,8 @@
    "lat": 25.051168,
    "lng": 121.294411,
    "phone": "03-2639066",
-   "url": "https://iplay.sports.gov.tw/GymInfo/Index/26199"
+   "url": "https://www.lzsports.com.tw/",
+   "official": true
   },
   {
    "id": "gov-30609",
@@ -709,7 +765,9 @@
    "hours": "24小時（22:00-09:00無人自助）",
    "booking": "官網線上訂場",
    "verified": true,
-   "url": "https://www.sportxai.com/"
+   "url": "https://www.sportxai.com/",
+   "price": "350–440 元/時",
+   "official": true
   },
   {
    "id": "pv-454",
@@ -727,7 +785,9 @@
    "hours": "08:00-24:00",
    "booking": "LINE @77bmt",
    "verified": true,
-   "url": "https://77bmt.com.tw/"
+   "url": "https://77bmt.com.tw/",
+   "price": "400–550 元/時",
+   "official": true
   },
   {
    "id": "pv-437",
@@ -799,7 +859,334 @@
    "lat": 25.0487652,
    "lng": 121.5502936,
    "phone": "02-7755-5058",
-   "url": "https://sssc.com.tw/"
+   "url": "https://sssc.com.tw/",
+   "official": true
+  }
+ ],
+ "districts": [
+  {
+   "city": "臺北市",
+   "name": "北投區",
+   "lat": 25.1216,
+   "lng": 121.5097
+  },
+  {
+   "city": "臺北市",
+   "name": "文山區",
+   "lat": 24.9904,
+   "lng": 121.5556
+  },
+  {
+   "city": "臺北市",
+   "name": "中山區",
+   "lat": 25.0676,
+   "lng": 121.5348
+  },
+  {
+   "city": "臺北市",
+   "name": "士林區",
+   "lat": 25.0948,
+   "lng": 121.5275
+  },
+  {
+   "city": "臺北市",
+   "name": "內湖區",
+   "lat": 25.077,
+   "lng": 121.5867
+  },
+  {
+   "city": "臺北市",
+   "name": "大安區",
+   "lat": 25.0301,
+   "lng": 121.5398
+  },
+  {
+   "city": "臺北市",
+   "name": "萬華區",
+   "lat": 25.0318,
+   "lng": 121.4963
+  },
+  {
+   "city": "臺北市",
+   "name": "中正區",
+   "lat": 25.0379,
+   "lng": 121.5198
+  },
+  {
+   "city": "臺北市",
+   "name": "信義區",
+   "lat": 25.0362,
+   "lng": 121.5699
+  },
+  {
+   "city": "臺北市",
+   "name": "大同區",
+   "lat": 25.0608,
+   "lng": 121.5155
+  },
+  {
+   "city": "臺北市",
+   "name": "南港區",
+   "lat": 25.0536,
+   "lng": 121.6081
+  },
+  {
+   "city": "臺北市",
+   "name": "松山區",
+   "lat": 25.0514,
+   "lng": 121.5524
+  },
+  {
+   "city": "新北市",
+   "name": "板橋區",
+   "lat": 25.0109,
+   "lng": 121.4537
+  },
+  {
+   "city": "新北市",
+   "name": "新莊區",
+   "lat": 25.0396,
+   "lng": 121.4483
+  },
+  {
+   "city": "新北市",
+   "name": "中和區",
+   "lat": 24.9934,
+   "lng": 121.4871
+  },
+  {
+   "city": "新北市",
+   "name": "林口區",
+   "lat": 25.0694,
+   "lng": 121.3773
+  },
+  {
+   "city": "新北市",
+   "name": "樹林區",
+   "lat": 24.9824,
+   "lng": 121.406
+  },
+  {
+   "city": "新北市",
+   "name": "泰山區",
+   "lat": 25.0621,
+   "lng": 121.4299
+  },
+  {
+   "city": "新北市",
+   "name": "淡水區",
+   "lat": 25.185,
+   "lng": 121.4432
+  },
+  {
+   "city": "新北市",
+   "name": "蘆洲區",
+   "lat": 25.0911,
+   "lng": 121.4706
+  },
+  {
+   "city": "新北市",
+   "name": "三重區",
+   "lat": 25.0657,
+   "lng": 121.4884
+  },
+  {
+   "city": "新北市",
+   "name": "土城區",
+   "lat": 24.9849,
+   "lng": 121.4572
+  },
+  {
+   "city": "新北市",
+   "name": "新店區",
+   "lat": 24.9673,
+   "lng": 121.5442
+  },
+  {
+   "city": "新北市",
+   "name": "汐止區",
+   "lat": 25.0654,
+   "lng": 121.6566
+  },
+  {
+   "city": "新北市",
+   "name": "永和區",
+   "lat": 25.0053,
+   "lng": 121.5216
+  },
+  {
+   "city": "新北市",
+   "name": "鶯歌區",
+   "lat": 24.9553,
+   "lng": 121.3447
+  },
+  {
+   "city": "新北市",
+   "name": "三峽區",
+   "lat": 24.9349,
+   "lng": 121.3693
+  },
+  {
+   "city": "新北市",
+   "name": "瑞芳區",
+   "lat": 25.1091,
+   "lng": 121.8569
+  },
+  {
+   "city": "新北市",
+   "name": "深坑區",
+   "lat": 25.0047,
+   "lng": 121.615
+  },
+  {
+   "city": "新北市",
+   "name": "烏來區",
+   "lat": 24.8631,
+   "lng": 121.5466
+  },
+  {
+   "city": "新北市",
+   "name": "金山區",
+   "lat": 25.2247,
+   "lng": 121.637
+  },
+  {
+   "city": "新北市",
+   "name": "萬里區",
+   "lat": 25.178,
+   "lng": 121.6954
+  },
+  {
+   "city": "新北市",
+   "name": "五股區",
+   "lat": 25.0827,
+   "lng": 121.4675
+  },
+  {
+   "city": "新北市",
+   "name": "石碇區",
+   "lat": 25.0131,
+   "lng": 121.6913
+  },
+  {
+   "city": "新北市",
+   "name": "貢寮區",
+   "lat": 25.0549,
+   "lng": 121.9486
+  },
+  {
+   "city": "新北市",
+   "name": "三芝區",
+   "lat": 25.2549,
+   "lng": 121.4943
+  },
+  {
+   "city": "新北市",
+   "name": "八里區",
+   "lat": 25.1398,
+   "lng": 121.4013
+  },
+  {
+   "city": "新北市",
+   "name": "坪林區",
+   "lat": 24.9376,
+   "lng": 121.7118
+  },
+  {
+   "city": "新北市",
+   "name": "平溪區",
+   "lat": 25.0239,
+   "lng": 121.7332
+  },
+  {
+   "city": "新北市",
+   "name": "雙溪區",
+   "lat": 25.037,
+   "lng": 121.862
+  },
+  {
+   "city": "新北市",
+   "name": "石門區",
+   "lat": 25.2904,
+   "lng": 121.5681
+  },
+  {
+   "city": "桃園市",
+   "name": "中壢區",
+   "lat": 24.9636,
+   "lng": 121.2322
+  },
+  {
+   "city": "桃園市",
+   "name": "桃園區",
+   "lat": 24.997,
+   "lng": 121.306
+  },
+  {
+   "city": "桃園市",
+   "name": "平鎮區",
+   "lat": 24.9397,
+   "lng": 121.2096
+  },
+  {
+   "city": "桃園市",
+   "name": "楊梅區",
+   "lat": 24.9119,
+   "lng": 121.1664
+  },
+  {
+   "city": "桃園市",
+   "name": "龜山區",
+   "lat": 25.0305,
+   "lng": 121.3876
+  },
+  {
+   "city": "桃園市",
+   "name": "蘆竹區",
+   "lat": 25.0533,
+   "lng": 121.2897
+  },
+  {
+   "city": "桃園市",
+   "name": "八德區",
+   "lat": 24.9409,
+   "lng": 121.3
+  },
+  {
+   "city": "桃園市",
+   "name": "龍潭區",
+   "lat": 24.8555,
+   "lng": 121.2178
+  },
+  {
+   "city": "桃園市",
+   "name": "新屋區",
+   "lat": 24.9737,
+   "lng": 121.0468
+  },
+  {
+   "city": "桃園市",
+   "name": "大溪區",
+   "lat": 24.8696,
+   "lng": 121.2857
+  },
+  {
+   "city": "桃園市",
+   "name": "觀音區",
+   "lat": 25.0345,
+   "lng": 121.1202
+  },
+  {
+   "city": "桃園市",
+   "name": "大園區",
+   "lat": 25.0807,
+   "lng": 121.2211
+  },
+  {
+   "city": "桃園市",
+   "name": "復興區",
+   "lat": 24.8167,
+   "lng": 121.3512
   }
  ]
 }
