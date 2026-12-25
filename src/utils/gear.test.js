@@ -5,7 +5,7 @@ import {
   BALANCES, BRANDS, EMPTY_GEAR, FLEXES, MAX_RACKETS, SHOE_FITS,
   addGear, filterCatalog, normalizeGear, removeGear, similarGear, updateGear,
 } from './gear.js'
-import { TYPE_KEYS } from './playstyle.js'
+import { TYPES } from './playstyle.js'
 
 const catalog = JSON.parse(readFileSync(new URL('../../public/gear.json', import.meta.url)))
 
@@ -104,5 +104,5 @@ test('每件裝備都有連結預覽圖（缺的話執行 npm run previews）', 
 
 test('firestore.rules 的打法代號和測驗一致', () => {
   const rules = readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8')
-  assert.ok(rules.includes(`in ['', '${TYPE_KEYS.join("', '")}']`))
+  assert.ok(rules.includes(`in ['', '${Object.keys(TYPES).join("', '")}']`))
 })
