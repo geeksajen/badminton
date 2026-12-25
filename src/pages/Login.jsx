@@ -7,6 +7,7 @@ import { SITE_NAME } from '../site'
 const REASONS = {
   '/courses': '登入後就能報名課程，並追蹤繳費狀態。',
   '/': '登入後就能報名課程，並追蹤繳費狀態。',
+  '/games': '登入後就能開團，或是按 +1 報名臨打。',
   '/arsenal': '登入後就能把球拍和球鞋加進自己的軍火庫。',
   '/quiz': '登入後，你的球友卡會存進帳號，換手機也看得到。',
   '/dashboard': '登入後可以查看報名紀錄、球友卡和軍火庫，也能申請成為教練。',
@@ -89,7 +90,7 @@ export default function Login() {
           {isRegister ? `加入${SITE_NAME}` : `登入${SITE_NAME}`}
         </h1>
         <p className="mt-1 text-balance text-center text-sm text-slate-500">
-          {REASONS[from?.pathname?.replace(/^\/arsenal\/.*/, '/arsenal')] || '報名課程，保存你的球友卡和軍火庫。'}
+          {REASONS[from?.pathname?.replace(/^\/(arsenal|games)\/.*/, '/$1')] || '報名課程，保存你的球友卡和軍火庫。'}
         </p>
 
         {error && (

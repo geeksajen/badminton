@@ -147,20 +147,20 @@ function AccountMenu() {
   )
 }
 
-// 手機版：五個主要功能固定在拇指按得到的地方。
+// 手機版：六個主要功能固定在拇指按得到的地方。
 export function TabBar() {
   const wanted = useWanted()
   return (
     <nav
       aria-label="主選單"
-      className="tab-bar fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-slate-200 bg-white md:hidden"
+      className="tab-bar fixed inset-x-0 bottom-0 z-20 grid grid-cols-6 border-t border-slate-200 bg-white md:hidden"
     >
       {NAV_ITEMS.map(({ to, label, icon }) => (
         <NavLink
           key={to}
           to={to}
           className={({ isActive }) =>
-            'flex h-16 flex-col items-center justify-center gap-1 whitespace-nowrap text-xs font-semibold ' +
+            'flex h-16 flex-col items-center justify-center gap-1 whitespace-nowrap text-[11px] font-semibold min-[360px]:text-xs ' +
             (isActive || wanted === to ? 'text-brand-700' : 'text-slate-500')
           }
         >

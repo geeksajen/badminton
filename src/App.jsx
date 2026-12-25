@@ -16,6 +16,9 @@ const Stars = lazy(() => import('./pages/Stars'))
 const Arsenal = lazy(() => import('./pages/Arsenal'))
 const GearItem = lazy(() => import('./pages/GearItem'))
 const PublicArsenal = lazy(() => import('./pages/PublicArsenal'))
+const Games = lazy(() => import('./pages/Games'))
+const GamePage = lazy(() => import('./pages/GamePage'))
+const GameForm = lazy(() => import('./pages/GameForm'))
 
 export default function App() {
   const { pathname } = useLocation()
@@ -23,7 +26,7 @@ export default function App() {
   const isMap = pathname === '/map' // 球館頁自己排版；電腦版清單和地圖並排填滿畫面，不放頁尾
 
   useEffect(() => {
-    if (!/^\/(stars|arsenal)\/./.test(pathname)) setPageTitle(titleOf(pathname))
+    if (!/^\/(stars|arsenal|games)\/./.test(pathname)) setPageTitle(titleOf(pathname))
     // 從頁尾點連結時要回到頁面最上方；按返回鍵則留在原本的位置。
     if (navType !== 'POP') window.scrollTo(0, 0)
   }, [pathname, navType])
@@ -96,6 +99,24 @@ export default function App() {
                   fallback={<div className="py-20 text-center text-slate-400">載入軍火庫中…</div>}
                 >
                   <Page />
+                </Suspense>
+              }
+            />
+          ))}
+          {[
+            ['/games', <Games />],
+            ['/games/new', <ProtectedRoute><GameForm /></ProtectedRoute>],
+            ['/games/:id', <GamePage />],
+            ['/games/:id/edit', <ProtectedRoute><GameForm /></ProtectedRoute>],
+          ].map(([path, page]) => (
+            <Route
+              key={path}
+              path={path}
+              element={
+                <Suspense
+                  fallback={<div className="py-20 text-center text-slate-400">載入揪團中…</div>}
+                >
+                  {page}
                 </Suspense>
               }
             />

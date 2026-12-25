@@ -29,6 +29,16 @@ export const NAV_ITEMS = [
     ),
   },
   {
+    to: '/games',
+    label: '臨打揪團',
+    icon: icon(
+      <>
+        <circle cx="9" cy="8" r="3.5" />
+        <path d="M2.5 20c0-3.6 2.9-6 6.5-6 1.6 0 3 .4 4.1 1.2M18 13.5v7M14.5 17h7M15.5 4.8a3.5 3.5 0 0 1 0 6.4" />
+      </>,
+    ),
+  },
+  {
     to: '/map',
     label: '球館地圖',
     icon: icon(
@@ -75,7 +85,7 @@ export function setPageTitle(name) {
   document.title = name ? `${name}｜${SITE_NAME}` : `${SITE_NAME}｜${SITE_TAGLINE}`
 }
 
-// 分頁標題。單一球星頁、單品介紹頁和公開軍火庫由該頁自己填。
+// 分頁標題。單一球星頁、單品介紹頁、公開軍火庫和單一場揪團由該頁自己填。
 export function titleOf(pathname) {
   if (pathname === '/login') return '登入'
   return [...NAV_ITEMS, DASHBOARD, ADMIN].find((x) => x.to === pathname)?.label

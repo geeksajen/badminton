@@ -5,9 +5,9 @@ import Logo from './Logo'
 
 export default function Footer() {
   const { isStaff } = useAuth()
-  const [courses, map, stars, quiz, arsenal] = NAV_ITEMS
+  const [courses, games, map, stars, quiz, arsenal] = NAV_ITEMS
   const groups = [
-    ['找地方打球', [courses, map]],
+    ['找地方打球', [courses, games, map]],
     ['我的打法', [quiz, arsenal, DASHBOARD]],
     ['教練', [stars, isStaff ? ADMIN : { to: '/dashboard', label: '申請成為教練' }]],
   ]
