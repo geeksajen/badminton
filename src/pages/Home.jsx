@@ -300,7 +300,7 @@ export default function Home({ coursesOnly = false }) {
             <span>
               <span className="font-display block text-xl">羽球打法測驗</span>
               <span className="mt-1 block text-sm">
-                你是後場重砲，還是網前刺客？回答 8 題，拿一張自己的球友卡。
+                你是後場重砲，還是網前刺客？回答 10 題，拿一張自己的球友卡。
               </span>
             </span>
             <span className="shrink-0 rounded-lg bg-white px-3 py-2 text-sm font-bold text-slate-900">

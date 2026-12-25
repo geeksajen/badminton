@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { scoreQuiz } from '../utils/playstyle'
+import { scoreCard } from '../utils/playstyle'
 
 // 分享用網址。openExternalBrowser 讓 LINE 改用手機瀏覽器開啟，才能存圖。
 export function shareUrl(type) {
@@ -18,7 +18,7 @@ export function useCardImage(card, venueName) {
 
   useEffect(() => {
     const current = JSON.parse(data)
-    const result = scoreQuiz(current?.answers)
+    const result = scoreCard(current)
     if (!result) {
       setImage(null)
       return undefined

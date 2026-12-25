@@ -179,7 +179,9 @@ export default function StarEditor() {
               className={inputCls}
             >
               <option value="">不顯示</option>
-              {Object.entries(TYPES).map(([k, t]) => (
+              {Object.entries(TYPES)
+                .filter(([k, t]) => !t.legacy || k === form.style)
+                .map(([k, t]) => (
                 <option key={k} value={k}>
                   {t.name}
                 </option>

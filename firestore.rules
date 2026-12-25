@@ -140,9 +140,12 @@ service cloud.firestore {
       // 球友卡只放固定欄位並限制長度，避免塞入大量資料（和 src/utils/cardData.js 一致）。
       function validPlayerCard(card) {
         return card is map
-          && card.keys().hasOnly(['answers', 'name', 'level', 'hand', 'venueId'])
+          && card.keys().hasOnly(['v', 'answers', 'name', 'level', 'hand', 'venueId'])
           && card.keys().hasAll(['answers', 'name', 'level', 'hand', 'venueId'])
-          && card.answers is list && card.answers.size() == 8
+          && card.answers is list
+          // v 2 是現行 10 題；沒有 v 的是改版前 8 題的舊卡，仍可修改暱稱等欄位
+          && ((card.get('v', 1) == 2 && card.answers.size() == 10)
+            || (!('v' in card) && card.answers.size() == 8))
           && card.name is string && card.name.size() <= 16
           && card.level is string && card.level.size() <= 10
           && card.hand is string && card.hand.size() <= 10
@@ -208,7 +211,7 @@ service cloud.firestore {
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 12
         // 打法代號（和 src/utils/playstyle.js 的 TYPES 一致），'' 是不顯示
-        && request.resource.data.get('style', '') in ['', 'power', 'net', 'speed', 'wall', 'brain', 'fun']
+        && request.resource.data.get('style', '') in ['', 'power', 'net', 'speed', 'wall', 'brain', 'drive', 'fun']
         && validGear(request.resource.data.gear)
         && request.resource.data.updated_at == request.time;
       allow delete: if isSystemAdmin()

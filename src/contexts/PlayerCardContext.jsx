@@ -3,6 +3,7 @@ import { doc, runTransaction, updateDoc } from 'firebase/firestore'
 import { db } from '../firebase/config'
 import { useAuth } from './AuthContext'
 import { EMPTY_CARD, isComplete, isSameCard, normalizeCard } from '../utils/cardData'
+import { QUESTIONS, QUIZ_VERSION, levelFrom } from '../utils/playstyle'
 
 // 球友卡有兩個地方：
 //   draft       還沒存進帳號的作答，放在這台裝置的 LocalStorage
@@ -176,12 +177,14 @@ export function PlayerCardProvider({ children }) {
     editCard,
     saveDraft,
     // 重新測驗：保留暱稱等資料，只清掉作答；帳號裡的卡片不動。
-    restart: () => setDraft((d) => ({ ...(card || d), answers: [] })),
+    restart: () => setDraft((d) => ({ ...(card || d), v: QUIZ_VERSION, answers: [] })),
     answer: (index, option) =>
       setDraft((d) => {
         const answers = [...d.answers]
         answers[index] = option
-        return { ...d, answers }
+        // 答完最後一題時填上自評程度，之後可以在結果頁修改。
+        const done = index === QUESTIONS.length - 1
+        return { ...d, answers, ...(done && { level: levelFrom(answers) }) }
       }),
     discardDraft: () => setDraft(EMPTY_CARD),
   }

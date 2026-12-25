@@ -11,20 +11,23 @@ import {
   LEVELS,
   QUESTIONS,
   TYPES,
+  TYPE_KEYS,
+  adviceFor,
+  questionAt,
   recommendCourses,
-  scoreQuiz,
+  scoreCard,
 } from '../utils/playstyle'
 import { taipeiNow } from '../utils/schedule'
 import { fetchVenues, matchVenue } from '../utils/venues'
 
 export default function Quiz() {
-  // 目前步驟放在網址（?step=1…8、card），手機的返回鍵才會回到上一題。
+  // 目前步驟放在網址（?step=1…10、card），手機的返回鍵才會回到上一題。
   const [params, setParams] = useSearchParams()
   const { card, draft, loading, restart, answer } = usePlayerCard()
   const step = params.get('step')
   const palKey = params.get('pal')
   const pal = Object.hasOwn(TYPES, palKey ?? '') ? palKey : null
-  const result = useMemo(() => scoreQuiz(card?.answers), [card])
+  const result = useMemo(() => scoreCard(card), [card])
 
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -61,6 +64,7 @@ export default function Quiz() {
       <Question
         key={n}
         n={n}
+        question={questionAt(n - 1, draft.answers)}
         picked={draft.answers[n - 1]}
         onBack={() => go(n > 1 ? n - 1 : null)}
         onPick={(i) => {
@@ -114,7 +118,7 @@ function Intro({ pal, result, onStart, onResume }) {
           </p>
         ) : (
           <p className="mt-4 text-base leading-relaxed">
-            你是後場重砲，還是網前刺客？回答 8 題，拿一張自己的球友卡。
+            你是後場重砲，還是網前刺客？回答 10 題，測出你的主、副打法，看對手會怎麼破你。
           </p>
         )}
         <button
@@ -131,14 +135,14 @@ function Intro({ pal, result, onStart, onResume }) {
             看我的球友卡
           </button>
         )}
-        <p className="mt-4 text-sm text-white/80">免登入，大約 1 分鐘。</p>
+        <p className="mt-4 text-sm text-white/80">免登入，大約 90 秒。</p>
       </div>
     </div>
   )
 }
 
-function Question({ n, picked, onPick, onBack }) {
-  const { title, options } = QUESTIONS[n - 1]
+function Question({ n, question, picked, onPick, onBack }) {
+  const { title, hint, options } = question
   const headingRef = useRef(null)
 
   // 換題後把焦點移到題目，螢幕報讀和鍵盤操作才接得上。
@@ -172,6 +176,7 @@ function Question({ n, picked, onPick, onBack }) {
       >
         {title}
       </h1>
+      {hint && <p className="mt-2 text-sm leading-relaxed text-slate-600">{hint}</p>}
       <div className="mt-6 space-y-3">
         {options.map((option, i) => (
           <button
@@ -196,6 +201,7 @@ function Result({ result, card, pal, onRestart }) {
   const { type } = result
   const info = TYPES[type]
   const { name, level, hand, venueId } = card
+  const isLegacy = !result.sub
   const [venues, setVenues] = useState([])
   const [courses, setCourses] = useState(null) // null = 還在載入
   const [courseError, setCourseError] = useState(false)
@@ -266,7 +272,9 @@ function Result({ result, card, pal, onRestart }) {
     <div>
       <div className="grid gap-6 md:grid-cols-[minmax(0,420px)_minmax(0,1fr)] md:gap-10">
         <div>
-          <h1 className="sr-only">你的打法是{info.name}</h1>
+          <h1 className="sr-only">你的打法是{info.name}
+            {!isLegacy && `，副打法是${TYPES[result.sub].name}`}
+          </h1>
           <div
             className="aspect-[4/5] w-full overflow-hidden rounded-2xl"
             style={{ background: THEMES[type].edge }}
@@ -274,7 +282,7 @@ function Result({ result, card, pal, onRestart }) {
             {image && (
               <img
                 src={image.url}
-                alt={`球友卡：${info.name}，${info.motto}`}
+                alt={`球友卡：${info.name}${isLegacy ? '' : `，副打法${TYPES[result.sub].name}`}`}
                 className="block h-full w-full"
               />
             )}
@@ -317,21 +325,16 @@ function Result({ result, card, pal, onRestart }) {
         <div>
           {pal && (
             <p className="mb-5 rounded-xl bg-brand-50 px-4 py-3 text-sm font-semibold leading-relaxed text-brand-700">
-              {info.partner === pal
+              {result.partner === pal
                 ? `你就是球友在找的最佳搭檔！「${TYPES[pal].name}」配「${info.name}」，可以約一場雙打了。`
                 : `你的球友是「${TYPES[pal].name}」，你是「${info.name}」。約一場雙打，看看合不合拍。`}
             </p>
           )}
-          <h2 className="text-lg font-bold text-slate-800">你的打法</h2>
-          <p className="mt-2 leading-relaxed text-slate-700">{info.desc}</p>
-          <p className="mt-3 leading-relaxed text-slate-700">
-            <strong>最佳搭檔是{TYPES[info.partner].name}。</strong>
-            {info.match}
-          </p>
-          <p className="mt-3 leading-relaxed text-slate-700">
-            <strong>想再進步：</strong>
-            {info.practice}
-          </p>
+          {isLegacy ? (
+            <LegacyReport info={info} onRestart={onRestart} />
+          ) : (
+            <Report result={result} level={level} />
+          )}
 
           <h2 className="mt-8 text-lg font-bold text-slate-800">把卡片變成你的</h2>
           <p className="mt-1 text-sm text-slate-500">
@@ -348,7 +351,7 @@ function Result({ result, card, pal, onRestart }) {
             />
           </label>
           <Choices
-            label="程度"
+            label={isLegacy ? '程度' : '自評程度（由你的答案推算，可以改）'}
             options={LEVELS}
             value={level}
             onChange={(v) => editCard({ level: v })}
@@ -441,6 +444,107 @@ function Result({ result, card, pal, onRestart }) {
   )
 }
 
+// 改版前做的卡：照舊顯示，並邀請重測。
+function LegacyReport({ info, onRestart }) {
+  return (
+    <>
+      <div className="mb-5 rounded-xl border border-slate-300 bg-white p-4">
+        <p className="text-sm leading-relaxed text-slate-800">
+          這是改版前測的卡。新的測驗會測出主、副兩種打法，還會告訴你對手怎麼破你、這週可以練什麼。
+        </p>
+        <button
+          onClick={onRestart}
+          className="mt-3 rounded-xl bg-brand-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-brand-600"
+        >
+          用新版重測
+        </button>
+      </div>
+      <h2 className="text-lg font-bold text-slate-800">你的打法</h2>
+      <p className="mt-2 leading-relaxed text-slate-700">{info.desc}</p>
+    </>
+  )
+}
+
+function Report({ result, level }) {
+  const info = TYPES[result.type]
+  const sub = TYPES[result.sub]
+  const { beginner, pattern, weakness, drill } = adviceFor(result, level)
+  const h2 = 'mt-7 text-lg font-bold text-slate-800'
+  const body = 'mt-2 leading-relaxed text-slate-700'
+
+  return (
+    <>
+      <h2 className="text-xl font-bold text-slate-800">
+        {beginner && '潛力股：'}
+        {info.name} × {sub.name}
+      </h2>
+      {!beginner && <p className="mt-2 text-lg font-semibold text-slate-800">{info.roast}</p>}
+      <p className={body}>{info.desc}</p>
+
+      {weakness && (
+        <>
+          <h2 className={h2}>對手會怎麼破你</h2>
+          <p className={body}>{weakness}</p>
+          <p className={body}>
+            要小心的類型是<strong>{TYPES[result.rival].name}</strong>
+            。這是打法上的相剋，實際輸贏還是看程度。
+          </p>
+        </>
+      )}
+
+      <h2 className={h2}>{beginner ? '新手三拍' : '你的得分套路'}</h2>
+      <ol className="mt-2 list-decimal space-y-1 pl-5 leading-relaxed text-slate-700">
+        {pattern.map((step) => (
+          <li key={step}>{step}</li>
+        ))}
+      </ol>
+
+      <h2 className={h2}>這週練一件事：{drill.name}</h2>
+      <p className={body}>{drill.todo}</p>
+      <p className={body}>
+        <strong>達標：</strong>
+        {drill.goal}
+      </p>
+      <p className="mt-2 text-sm leading-relaxed text-slate-500">
+        組數是參考值，先熱身再練。肩、膝、腰或跟腱會痛就停下來。
+      </p>
+
+      {!result.singles && (
+        <>
+          <h2 className={h2}>最佳搭檔：{TYPES[result.partner].name}</h2>
+          <p className={body}>
+            {info.match}
+            {result.partner === result.rival && '他當隊友是救星，站到對面就是惡夢。'}
+          </p>
+        </>
+      )}
+
+      <h2 className={h2}>打法傾向</h2>
+      <p className="mt-1 text-sm text-slate-500">跟你自己的主打法相比，不是能力高低。</p>
+      <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-2">
+        {TYPE_KEYS.map((key) => (
+          <div key={key} className="flex items-center justify-between gap-3">
+            <dt className="text-sm font-semibold text-slate-700">{TYPES[key].trait}</dt>
+            <dd className="flex gap-1">
+              <span className="sr-only">5 格中的 {result.bars[key]} 格</span>
+              {[1, 2, 3, 4, 5].map((n) => (
+                <span
+                  key={n}
+                  aria-hidden="true"
+                  className={
+                    'h-3 w-4 rounded-sm ' +
+                    (n <= result.bars[key] ? 'bg-brand-600' : 'bg-slate-200')
+                  }
+                />
+              ))}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </>
+  )
+}
+
 // 卡片存在哪裡：未登入提供登入，登入後說明已存進帳號；帳號已有另一張時讓使用者選。
 function SaveStatus({ pal }) {
   const { user } = useAuth()
@@ -467,7 +571,7 @@ function SaveStatus({ pal }) {
   }
 
   if (conflict) {
-    const oldName = TYPES[scoreQuiz(accountCard.answers)?.type]?.name
+    const oldName = TYPES[scoreCard(accountCard)?.type]?.name
     const btn = 'rounded-xl px-3 py-2.5 text-sm font-bold transition disabled:opacity-60 '
     return (
       <div className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-4">

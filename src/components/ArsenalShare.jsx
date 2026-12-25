@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { usePlayerCard } from '../contexts/PlayerCardContext'
-import { TYPES, scoreQuiz } from '../utils/playstyle'
+import { TYPES, scoreCard } from '../utils/playstyle'
 import {
   NAME_MAX,
   arsenalUrl,
@@ -45,7 +45,7 @@ export default function ArsenalShare({ gear, byId }) {
 function SharePanel({ gear, byId }) {
   const { user } = useAuth()
   const { card } = usePlayerCard()
-  const type = scoreQuiz(card?.answers)?.type || ''
+  const type = scoreCard(card)?.type || ''
   const [name, setName] = useState(() =>
     [...(card?.name || user.displayName || '')].slice(0, NAME_MAX).join(''),
   )

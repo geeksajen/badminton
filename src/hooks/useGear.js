@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 import { fetchCatalog, fetchPhotos, normalizeGear } from '../utils/gear'
 import { loadGearPhotosHidden, onGearPhotosHiddenChange } from '../utils/gearPhotoSwitch'
-import { scoreQuiz } from '../utils/playstyle'
+import { scoreCard } from '../utils/playstyle'
 import { saveGear } from '../utils/publicArsenal'
 
 export function useCatalog() {
@@ -77,7 +77,7 @@ export function useGear() {
   // profile 讀取失敗時不知道帳號裡原本有什麼，不能寫，以免蓋掉。
   const ready = Boolean(uid) && profile?.id === uid
   const gear = useMemo(() => normalizeGear(ready ? profile.gear : null), [ready, profile])
-  const style = ready ? scoreQuiz(profile.player_card?.answers)?.type : undefined
+  const style = ready ? scoreCard(profile.player_card)?.type : undefined
   const [status, setStatus] = useState('idle') // idle | saving | saved | error
   const latest = useRef(0)
 

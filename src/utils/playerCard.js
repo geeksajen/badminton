@@ -1,7 +1,7 @@
 // 用 canvas 畫球友卡（1080×1350，IG 4:5 貼文尺寸）。
 // 上半部是照實際尺寸投影的羽球場，畫出每種打法的球路。
 import qrcode from 'qrcode-generator'
-import { TYPES, TYPE_KEYS } from './playstyle.js'
+import { LEGACY_KEYS, LEVELS, TYPES, TYPE_KEYS } from './playstyle.js'
 
 export const CARD_W = 1080
 export const CARD_H = 1350
@@ -13,6 +13,7 @@ export const THEMES = {
   speed: { mat: '#1467d6', edge: '#0b4497', shot: '#ffe14a' },
   wall: { mat: '#0f7a55', edge: '#07513a', shot: '#ffc04d' },
   brain: { mat: '#23506f', edge: '#12324a', shot: '#6fe0ff' },
+  drive: { mat: '#434a54', edge: '#1f2329', shot: '#c9f23f' },
   fun: { mat: '#d63d74', edge: '#9c2350', shot: '#ffe45c' },
 }
 
@@ -279,6 +280,18 @@ const SCENES = {
     const [sx, sy] = cam(from)
     shuttle(ctx, sx, sy, -1.1, 58)
   },
+  // 中場對抽，球都貼著網來回
+  drive(ctx, cam, c) {
+    const shots = [
+      [[-2.2, 3.4, 1.2], [-2.0, 10.4, 1.3], c.shot, 46],
+      [[-0.6, 10.2, 1.3], [-0.9, 3.2, 1.2], '#fff', 50],
+      [[0.7, 3.0, 1.2], [0.6, 10.0, 1.3], c.shot, 58],
+      [[2.3, 10.3, 1.3], [2.0, 3.4, 1.2], '#fff', 50],
+    ]
+    for (const [from, to, color, size] of shots) {
+      endShuttle(ctx, trail(ctx, cam, arcPoints(from, to, 0.35), color, size / 3), size)
+    }
+  },
   // 一球接一球，整場都在飛
   fun(ctx, cam, c) {
     const shots = [
@@ -348,7 +361,45 @@ function drawQr(ctx, text, x, y, size) {
   }
 }
 
-// card：{ type, stats, name, level, hand, venue, url }，後四項文字可留空。
+// 舊版卡片：一句話，加上六項數值，最高的一項用球路顏色。
+function drawStats(ctx, card, theme, M, W) {
+  ctx.fillStyle = theme.shot
+  fitText(ctx, TYPES[card.type].motto, M, 944, W, 42, 30, 700)
+  const col = W / LEGACY_KEYS.length
+  LEGACY_KEYS.forEach((key, i) => {
+    const x = M + col * i
+    ctx.fillStyle = key === card.type ? theme.shot : '#fff'
+    ctx.font = `68px ${DISPLAY}, ${SANS}`
+    ctx.fillText(String(card.stats[key]), x, 1050)
+    ctx.font = `600 30px ${SANS}`
+    ctx.fillText(TYPES[key].stat, x + 2, 1094)
+  })
+}
+
+// 現行卡片：副打法、一句吐槽（新手用鼓勵的話），加上六種打法傾向各 1～5 格。
+function drawTendency(ctx, card, theme, beginner, M, W) {
+  const info = TYPES[card.type]
+  ctx.fillStyle = theme.shot
+  ctx.font = `64px ${DISPLAY}, ${SANS}`
+  ctx.fillText(`× ${TYPES[card.sub].name}`, M, 954)
+  ctx.fillStyle = '#fff'
+  fitText(ctx, beginner ? info.motto : info.roast, M, 1012, W, 38, 30, 700)
+  const col = W / TYPE_KEYS.length
+  TYPE_KEYS.forEach((key, i) => {
+    const x = M + col * i
+    const lit = key === card.type || key === card.sub
+    for (let n = 0; n < 5; n++) {
+      ctx.fillStyle =
+        n >= card.bars[key] ? 'rgba(255,255,255,0.22)' : lit ? theme.shot : '#fff'
+      ctx.fillRect(x + n * 24, 1042, 19, 16)
+    }
+    ctx.fillStyle = lit ? theme.shot : '#fff'
+    ctx.font = `600 30px ${SANS}`
+    ctx.fillText(TYPES[key].trait, x, 1096)
+  })
+}
+
+// card：scoreCard() 的結果，加上 { name, level, hand, venue, url }；前四項可留空。
 export function drawCard(ctx, card) {
   const info = TYPES[card.type]
   const theme = THEMES[card.type]
@@ -370,7 +421,8 @@ export function drawCard(ctx, card) {
   ctx.textAlign = 'left'
   ctx.fillStyle = '#fff'
   if (card.name) fitText(ctx, card.name, M, 122, W, 64, 40, 800)
-  const facts = [card.level, card.hand && `${card.hand}持拍`].filter(Boolean).join('　')
+  const beginner = !card.stats && card.level === LEVELS[0]
+  const facts = [beginner ? '潛力股' : card.level, card.hand && `${card.hand}持拍`].filter(Boolean).join('　')
   if (facts) fitText(ctx, facts, M, card.name ? 176 : 104, W, 36, 28, 600)
 
   // 打法名稱固定四個字，撐滿版面
@@ -378,26 +430,17 @@ export function drawCard(ctx, card) {
   const nameWidth = ctx.measureText(info.name).width
   ctx.font = `${Math.floor((232 * W) / nameWidth)}px ${DISPLAY}, ${SANS}`
   ctx.fillText(info.name, M, 876)
-  ctx.fillStyle = theme.shot
-  fitText(ctx, info.motto, M, 944, W, 42, 30, 700)
-
-  // 六項數值，最高的一項用球路顏色
-  const col = W / TYPE_KEYS.length
-  TYPE_KEYS.forEach((key, i) => {
-    const x = M + col * i
-    ctx.fillStyle = key === card.type ? theme.shot : '#fff'
-    ctx.font = `68px ${DISPLAY}, ${SANS}`
-    ctx.fillText(String(card.stats[key]), x, 1050)
-    ctx.font = `600 30px ${SANS}`
-    ctx.fillText(TYPES[key].stat, x + 2, 1094)
-  })
+  if (card.stats) drawStats(ctx, card, theme, M, W)
+  else drawTendency(ctx, card, theme, beginner, M, W)
 
   ctx.fillStyle = 'rgba(255,255,255,0.3)'
   ctx.fillRect(M, 1120, W, 2)
 
   const qrSize = 168
   const rows = [
-    ['最佳搭檔', TYPES[info.partner].name],
+    card.singles
+      ? ['頭號剋星', TYPES[card.rival].name]
+      : ['最佳搭檔', TYPES[card.partner].name],
     // 括號裡的補充說明太長，卡片上只留館名
     card.venue && ['常去球館', card.venue.replace(/[（(].*$/, '')],
   ].filter(Boolean)
