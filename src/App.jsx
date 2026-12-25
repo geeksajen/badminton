@@ -20,7 +20,7 @@ const PublicArsenal = lazy(() => import('./pages/PublicArsenal'))
 export default function App() {
   const { pathname } = useLocation()
   const navType = useNavigationType()
-  const isMap = pathname === '/map' // 地圖頁滿版，不留邊也不放頁尾
+  const isMap = pathname === '/map' // 球館頁自己排版；電腦版清單和地圖並排填滿畫面，不放頁尾
 
   useEffect(() => {
     if (!/^\/(stars|arsenal)\/./.test(pathname)) setPageTitle(titleOf(pathname))
@@ -111,7 +111,9 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
-      {!isMap && <Footer />}
+      <div className={isMap ? 'md:hidden' : undefined}>
+        <Footer />
+      </div>
       <TabBar />
     </div>
   )

@@ -5,6 +5,7 @@ import { GOOGLE_MAPS_API_KEY } from '../config'
 //
 // 兩種底圖都回傳同一組操作：
 //   setMarkers(list)              list: [{ id, name, lat, lng, kind, count, selected }]
+//   setHere(point | null)         使用者的位置
 //   fit(points, padding)          把所有點帶進畫面，padding: { top, right, bottom, left }
 //   focus(point, zoom, padding)   移到某一點，zoom 為 null 時維持目前縮放
 //   destroy()
@@ -52,6 +53,7 @@ function createGoogle(maps, el, onSelect) {
     clickableIcons: false,
   })
   let markers = []
+  let me = null
   const clear = () => {
     markers.forEach((m) => {
       maps.event.clearInstanceListeners(m)
@@ -85,6 +87,25 @@ function createGoogle(maps, el, onSelect) {
         return marker
       })
     },
+    setHere(point) {
+      me?.setMap(null)
+      me = point
+        ? new maps.Marker({
+            map,
+            position: point,
+            title: '你的位置',
+            zIndex: 3000,
+            icon: {
+              path: maps.SymbolPath.CIRCLE,
+              scale: 8,
+              fillColor: '#e11d48',
+              fillOpacity: 1,
+              strokeColor: '#fff',
+              strokeWeight: 3,
+            },
+          })
+        : null
+    },
     fit(points, padding) {
       const bounds = new maps.LatLngBounds()
       points.forEach((p) => bounds.extend(p))
@@ -101,6 +122,7 @@ function createGoogle(maps, el, onSelect) {
     },
     destroy() {
       clear()
+      me?.setMap(null)
       maps.event.clearInstanceListeners(map)
       el.replaceChildren()
     },
@@ -120,6 +142,7 @@ async function createLeaflet(el, onSelect) {
       '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> 貢獻者',
   }).addTo(map)
   const layer = L.layerGroup().addTo(map)
+  let me = null
   return {
     setMarkers(list) {
       layer.clearLayers()
@@ -142,6 +165,23 @@ async function createLeaflet(el, onSelect) {
           .on('click', () => onSelect(m.id))
           .addTo(layer)
       }
+    },
+    setHere(point) {
+      me?.remove()
+      me = point
+        ? L.marker([point.lat, point.lng], {
+            icon: L.divIcon({
+              className: '',
+              html: '<span class="venue-here"></span>',
+              iconSize: [18, 18],
+              iconAnchor: [9, 9],
+            }),
+            title: '你的位置',
+            alt: '你的位置',
+            interactive: false,
+            zIndexOffset: 3000,
+          }).addTo(map)
+        : null
     },
     fit(points, padding) {
       map.fitBounds(

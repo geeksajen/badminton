@@ -23,24 +23,42 @@ body {
   }
 }
 
-/* ── 球館地圖滿版 ──
-   填滿上方選單（65px）以下的畫面；手機版再扣掉底部選單（65px）。 */
-.map-page {
-  position: relative;
-  overflow: hidden;
-  height: calc(100vh - 65px);
-  height: calc(100dvh - 65px);
+/* ── 球館頁 ──
+   手機版是一般的清單頁，按「看地圖」才蓋上地圖；上方選單和底部選單各 65px。
+   電腦版左邊清單、右邊地圖，各自捲動。 */
+.venue-map {
+  position: fixed;
+  inset: 65px 0 calc(65px + env(safe-area-inset-bottom));
+  z-index: 10;
 }
-@media (max-width: 767px) {
-  .map-page {
-    height: calc(100vh - 130px - env(safe-area-inset-bottom));
-    height: calc(100dvh - 130px - env(safe-area-inset-bottom));
+.venue-toggle {
+  position: fixed;
+  bottom: calc(65px + 0.875rem + env(safe-area-inset-bottom));
+  left: 50%;
+  z-index: 11;
+  height: 3rem;
+  transform: translateX(-50%);
+}
+@media (min-width: 768px) {
+  .venue-page {
+    display: grid;
+    grid-template-columns: minmax(22rem, 27rem) 1fr;
+    height: calc(100vh - 65px);
+    height: calc(100dvh - 65px);
+  }
+  .venue-list {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .venue-map {
+    position: relative;
+    inset: auto;
   }
 }
-.map-pills {
+.no-scrollbar {
   scrollbar-width: none;
 }
-.map-pills::-webkit-scrollbar {
+.no-scrollbar::-webkit-scrollbar {
   display: none;
 }
 
@@ -73,6 +91,15 @@ body {
 }
 .venue-pin--course {
   background: #047857;
+}
+.venue-here {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  border: 3px solid #fff;
+  background: #e11d48;
+  box-shadow: 0 0 0 6px rgb(225 29 72 / 0.25);
 }
 .venue-pin--selected {
   outline: 3px solid #0f172a;
